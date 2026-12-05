@@ -17,7 +17,7 @@ Install the free **Expo Go** app, then scan this with your phone's camera (or op
 ## Pitch and demo
 
 - **Demo video (24 s):** [pitch/pink-twin-demo-30s.mp4](pitch/pink-twin-demo-30s.mp4): Midol Liquid Gels vs Advil Liqui-Gels, the same ibuprofen 200 mg, a 75% pink tax.
-- **Slides (2-minute pitch):** [pitch/deck.html](pitch/deck.html). Download and open it in a browser; press N for speaker notes. Details in [pitch/README.md](pitch/README.md).
+- **Slides (2-minute pitch):** [pitch/Pink-Twin-pitch.html](pitch/Pink-Twin-pitch.html). Download and open it in a browser; use the arrow keys or Next / Prev, N for notes, F for full screen. Details in [pitch/README.md](pitch/README.md).
 
 ## What it does
 

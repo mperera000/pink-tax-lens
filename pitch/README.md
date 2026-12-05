@@ -2,7 +2,7 @@
 
 A 2-minute live pitch (7 slides) with a 24-second app demo.
 
-- **Slides:** open [`deck.html`](deck.html) in a browser (download the repo or use GitHub Pages). Press **N** for speaker notes.
+- **Slides:** open [`Pink-Twin-pitch.html`](Pink-Twin-pitch.html) (one file, works offline) or [`deck.html`](deck.html) in a browser. One slide at a time: **→ / Space / Next** forward, **← / Prev** back, **N** speaker notes, **F** full screen, **Home / End** first / last.
 - **Demo video:** [`pink-twin-demo-30s.mp4`](pink-twin-demo-30s.mp4): Midol Liquid Gels vs Advil Liqui-Gels, same ibuprofen 200 mg, a 75% pink tax.
 - **Source:** `project/` holds each slide as HTML plus the shared `deck.css`; `assets/` holds the Runware paintings, the painted frame and underline textures, and the QR card.
 

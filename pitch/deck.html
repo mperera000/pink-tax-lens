@@ -4,15 +4,20 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=DM+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="project/deck.css">
 <style>
-* { margin:0 } body { background:#2a0729; }
+* { margin:0 } html,body { height:100%; background:#1f051e; overflow:hidden; }
 h1,h2,h3 { font-weight:inherit }
-section { width:1920px; height:1080px; position:relative; overflow:hidden; box-sizing:border-box; transform-origin:top left; }
-.frame { width:100vw; height:56.25vw; overflow:hidden; margin:0 auto 24px; }
-.notes { display:none } body.shownotes .notes { display:block; position:absolute; left:0; right:0; bottom:0; background:#fffdf8; padding:16px 24px; font:24px/1.4 'DM Sans',sans-serif; color:#3b0a3b; }
-.hint { color:#ffbaff; font:16px 'DM Sans',sans-serif; text-align:center; padding:12px; }
+#stage { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:top left; }
+#stage > section { position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden; box-sizing:border-box; display:none; }
+#stage > section.on { display:block; }
+.notes { display:none }
+body.shownotes #notes { display:block }
+#notes { display:none; position:fixed; left:0; right:0; bottom:56px; max-height:30vh; overflow:auto; background:#fffdf8; color:#3b0a3b; font:20px/1.45 'DM Sans',Arial,sans-serif; padding:14px 22px; box-shadow:0 -6px 20px rgba(0,0,0,.3); }
+#bar { position:fixed; left:0; right:0; bottom:0; height:56px; display:flex; align-items:center; justify-content:center; gap:16px; font:16px 'DM Sans',Arial,sans-serif; color:#ffbaff; background:rgba(31,5,30,.85); transition:opacity .3s; }
+#bar button { background:#ffbaff; color:#3b0a3b; border:0; border-radius:999px; height:40px; min-width:44px; padding:0 16px; font:700 16px 'DM Sans',Arial,sans-serif; cursor:pointer; }
+#bar button:focus-visible { outline:3px solid #fffdf8; }
+body.idle #bar { opacity:0 }
 </style></head><body>
-<p class="hint">Pink Twin pitch · press N to show speaker notes</p>
-<div class="frame"><section id="cover" class="pink" data-transition="fade">
+<div id="stage"><section id="cover" class="pink" data-transition="fade">
 <div class="row">
 <div class="pframe rise" style="width:470px; height:824px; --i:1"><img class="tex" src="assets/paint-frame-2.jpg" alt=""><img class="pic" src="assets/twins.jpg" alt="Painted pink and blue bottles, twins side by side" style="width:426px; height:780px"></div>
 <div class="col" style="align-self:center">
@@ -24,7 +29,7 @@ section { width:1920px; height:1080px; position:relative; overflow:hidden; box-s
 </div>
 </div>
 <aside class="notes">Hi, I’m [your name]. This is Pink Twin. It answers one question at the shelf: am I paying extra just because it’s pink?</aside>
-</section></div><div class="frame"><section id="problem" class="cream" data-transition="fade">
+</section><section id="problem" class="cream" data-transition="fade">
 <div class="row">
 <div class="col">
 <p class="eyebrow">The problem</p>
@@ -37,7 +42,7 @@ section { width:1920px; height:1080px; position:relative; overflow:hidden; box-s
 <div class="pframe rise" style="width:470px; height:824px; --i:1"><img class="tex" src="assets/paint-frame.jpg" alt=""><img class="pic" src="assets/faucet.jpg" alt="Painted chrome faucet over a pink sink" style="width:426px; height:780px"></div>
 </div>
 <aside class="notes">That’s the pink tax. New York City compared nearly 800 products: women’s personal care cost 13% more than near-identical men’s versions. You can’t see it in the aisle, because the twin is on another shelf.</aside>
-</section></div><div class="frame"><section id="how" class="pink" data-transition="fade">
+</section><section id="how" class="pink" data-transition="fade">
 <p class="eyebrow">How it works</p>
 <h2 class="h2">From shelf to savings in four taps</h2>
 <img class="underline" src="assets/paint-strip.png" alt="">
@@ -48,7 +53,7 @@ section { width:1920px; height:1080px; position:relative; overflow:hidden; box-s
 <div class="card rise" style="--i:4"><img class="cardpaint" src="assets/paint-strip.png" alt=""><p class="num">4</p><h3>Buy it for less</h3><p class="body">Stores checked live, cheapest first. Savings add up.</p></div>
 </div>
 <aside class="notes">Snap it or type it. Pink Twin finds the honest twin, shows price per ounce side by side, and where to buy it cheaper. Let me show you.</aside>
-</section></div><div class="frame"><section id="demo" class="plum" data-transition="fade">
+</section><section id="demo" class="plum" data-transition="fade">
 <div class="row">
 <div class="col">
 <p class="eyebrow">Live demo · 30 seconds</p>
@@ -65,7 +70,7 @@ section { width:1920px; height:1080px; position:relative; overflow:hidden; box-s
 </div>
 </div>
 <aside class="notes">Quick context: Midol is sold in the period aisle for cramps, while Advil and store brands are sold for any pain. The liquid gels hold the same ibuprofen 200 mg. [Play the video.] I tap the Midol example. Pink Twin finds its twin: Advil Liqui-Gels, the same ibuprofen 200 mg. Same medicine, and Midol costs 75% more per capsule. Where to buy opens each store page on a Boat VM for today’s price. I tap “I’ll switch,” and it adds to my Pink Tax Saved.</aside>
-</section></div><div class="frame"><section id="smart" class="cream" data-transition="fade">
+</section><section id="smart" class="cream" data-transition="fade">
 <p class="eyebrow">Smart twins</p>
 <h2 class="h2">A twin means the part that matters is the same</h2>
 <img class="underline" src="assets/paint-strip.png" alt="">
@@ -76,7 +81,7 @@ section { width:1920px; height:1080px; position:relative; overflow:hidden; box-s
 </div>
 <p class="body" style="margin-top:40px">Honest by design: every price is labeled live, from search or estimated, and medicines get a “Before you swap” note.</p>
 <aside class="notes">A twin depends on the product: same active ingredient for medicine, the brand’s men’s line for personal care, same specs for tools. Every price says where it came from, and medicines get a pharmacist note.</aside>
-</section></div><div class="frame"><section id="built" class="pink" data-transition="fade">
+</section><section id="built" class="pink" data-transition="fade">
 <p class="eyebrow">Built with</p>
 <h2 class="h2">Four sponsor tools, one honest answer</h2>
 <img class="underline" src="assets/paint-strip.png" alt="">
@@ -88,7 +93,7 @@ section { width:1920px; height:1080px; position:relative; overflow:hidden; box-s
 </div>
 <p class="body" style="margin-top:40px">Expo app on iPhone → Vercel backend. API keys live only on the server, never in the app.</p>
 <aside class="notes">OpenAI reads and reasons, Context.dev searches, Boat checks real store pages on a VM, and Runware paints the art. Keys stay on our Vercel server, never in the app.</aside>
-</section></div><div class="frame"><section id="try" class="cream">
+</section><section id="try" class="cream">
 <div class="row">
 <div class="col">
 <p class="eyebrow">Try it now</p>
@@ -102,8 +107,23 @@ section { width:1920px; height:1080px; position:relative; overflow:hidden; box-s
 </div>
 <aside class="notes">Scan the code and try it on your phone. Next: barcode scanning, more stores and price alerts. Thank you!</aside>
 </section></div>
+<div id="notes" aria-live="polite"></div>
+<div id="bar">
+<button id="prev" aria-label="Previous slide">‹ Prev</button>
+<span id="count" aria-live="polite">1 / 7</span>
+<button id="next" aria-label="Next slide">Next ›</button>
+<button id="nb" aria-label="Show or hide speaker notes">Notes (N)</button>
+<button id="fs" aria-label="Full screen">Full screen (F)</button>
+</div>
 <script>
-function fit(){var k=document.body.clientWidth/1920;document.querySelectorAll('section').forEach(function(s){s.style.transform='scale('+k+')';});}
-addEventListener('resize',fit);fit();
-addEventListener('keydown',function(e){if(e.key==='n'||e.key==='N')document.body.classList.toggle('shownotes');});
+var S=[].slice.call(document.querySelectorAll('#stage > section')),i=0,st=document.getElementById('stage');
+function fit(){var k=Math.min(innerWidth/1920,(innerHeight)/1080);st.style.transform='translate('+((innerWidth-1920*k)/2)+'px,'+((innerHeight-1080*k)/2)+'px) scale('+k+')';}
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach(function(s,j){s.classList.toggle('on',j===i);var v=s.querySelector('video');if(v){if(j===i){v.currentTime=0;v.play();}else v.pause();}});
+document.getElementById('count').textContent=(i+1)+' / '+S.length;var a=S[i].querySelector('.notes');document.getElementById('notes').textContent=a?a.textContent:'';history.replaceState(null,'','#'+(i+1));}
+addEventListener('keydown',function(e){var k=e.key;if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();show(i+1);}else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();show(i-1);}else if(k==='Home')show(0);else if(k==='End')show(S.length-1);else if(k==='n'||k==='N')document.body.classList.toggle('shownotes');else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}});
+document.getElementById('prev').onclick=function(){show(i-1)};document.getElementById('next').onclick=function(){show(i+1)};
+document.getElementById('nb').onclick=function(){document.body.classList.toggle('shownotes')};
+document.getElementById('fs').onclick=function(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
+var t;addEventListener('mousemove',function(){document.body.classList.remove('idle');clearTimeout(t);t=setTimeout(function(){document.body.classList.add('idle')},2500)});
+addEventListener('resize',fit);fit();show((parseInt(location.hash.slice(1))||1)-1);
 </script></body></html>
