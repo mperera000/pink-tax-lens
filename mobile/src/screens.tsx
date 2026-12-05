@@ -143,23 +143,30 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
       : a.verdict === 'no_tax'
         ? { label: 'No pink tax here', big: 'Fair price', unit: '', line: `The “for her” version costs the same or less per ${u === 'each' ? 'item' : u} than its twin.` }
         : { label: 'No true twin found', big: 'No twin', unit: '', line: `Nothing from ${a.her.brand} matches this formula closely enough to compare.` };
+  const artH = 520 + insets.top;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.pink }}>
-      <View style={[s.top, { top: insets.top + 8, alignItems: 'flex-start' }]}>
-        <Plate tilt={-2} style={{ width: '47%' }}>
+    <View style={{ flex: 1, backgroundColor: C.pink }}>
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+        <Art source={a.verdict === 'no_twin' ? art.bottle : art.twins} height={artH} />
+      </View>
+      <View style={[s.top, { top: insets.top + 8, alignItems: 'flex-start', zIndex: 0 }]}>
+        <Plate tilt={-2} style={{ width: '48.5%', paddingVertical: 12, paddingHorizontal: 12 }}>
           <Label>No. 1 · Hers</Label>
-          <Text style={{ fontSize: 13, fontWeight: '700', color: C.plum, marginTop: 3 }}>{a.her.brand} {a.her.name}</Text>
-          <Text style={{ fontSize: 12, color: C.plum, marginTop: 3 }}>{a.her.size} {a.her.unit} · {money(a.her.price)} · <Text style={{ fontWeight: '800' }}>{perOz(a.her.perOz, a.her.unit)}</Text></Text>
+          <Text style={{ fontSize: 16, lineHeight: 20, fontWeight: '700', color: C.plum, marginTop: 4 }}>{a.her.brand} {a.her.name}</Text>
+          <Text style={{ fontSize: 14, color: C.plum, marginTop: 4 }}>{a.her.size} {a.her.unit} · {money(a.her.price)}</Text>
+          <H size={22} style={{ marginTop: 4 }}>{perOz(a.her.perOz, a.her.unit)}</H>
         </Plate>
         {a.twin ? (
-          <Plate tilt={2} style={{ width: '47%' }}>
+          <Plate tilt={2} style={{ width: '48.5%', paddingVertical: 12, paddingHorizontal: 12 }}>
             <Label>No. 2 · The twin</Label>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: C.plum, marginTop: 3 }}>{a.twin.brand} {a.twin.name}</Text>
-            <Text style={{ fontSize: 12, color: C.plum, marginTop: 3 }}>{a.twin.size} {a.twin.unit} · {money(a.twin.price)}{a.twin.priceEstimated ? ' (est.)' : ''} · <Text style={{ fontWeight: '800' }}>{perOz(a.twin.perOz, a.her.unit)}</Text></Text>
+            <Text style={{ fontSize: 16, lineHeight: 20, fontWeight: '700', color: C.plum, marginTop: 4 }}>{a.twin.brand} {a.twin.name}</Text>
+            <Text style={{ fontSize: 14, color: C.plum, marginTop: 4 }}>{a.twin.size} {a.twin.unit} · {money(a.twin.price)}{a.twin.priceEstimated ? ' (est.)' : ''}</Text>
+            <H size={22} style={{ marginTop: 4 }}>{perOz(a.twin.perOz, a.her.unit)}</H>
           </Plate>
         ) : null}
       </View>
-      <Art source={a.verdict === 'no_twin' ? art.bottle : art.twins} height={500 + insets.top} />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <View style={{ height: artH }} />
       <Sheet style={{ gap: 12 }}>
         <Label>{head.label}</Label>
         <Text style={{ fontFamily: F.display, fontSize: 58, lineHeight: 60, color: C.plum }}>
@@ -195,7 +202,7 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
           <View style={[s.card, { gap: 8 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Label>{a.category === 'medicine' ? 'Ingredients · actives first' : 'Ingredients'}</Label>
-              <Text style={{ fontSize: 11, color: C.plum }}><Text style={{ backgroundColor: C.pink, fontWeight: '700' }}> shared </Text> · ① top 5</Text>
+              <Text style={{ fontSize: 12, color: C.plum }}><Text style={{ backgroundColor: C.pink, fontWeight: '700' }}> shared </Text> · ① top 5</Text>
             </View>
             {rows.map((i) => {
               const h = a.ingredients.her[i];
@@ -204,7 +211,7 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
               return (
                 <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
                   {[{ x: h, other: a.ingredients.twin }, { x: t, other: a.ingredients.her }].map((c, j) => (
-                    <Text key={j} style={{ flex: 1, fontSize: 12, lineHeight: 16, color: C.plum, paddingVertical: 3, paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden', backgroundColor: c.x && isShared(c.x, c.other) ? C.pink : 'transparent' }}>
+                    <Text key={j} style={{ flex: 1, fontSize: 13, lineHeight: 18, color: C.plum, paddingVertical: 3, paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden', backgroundColor: c.x && isShared(c.x, c.other) ? C.pink : 'transparent' }}>
                       {c.x ? <Text style={{ fontWeight: '800' }}>{n}</Text> : null}{c.x ?? ''}
                     </Text>
                   ))}
@@ -234,7 +241,8 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
           <Btn ghost title="Scan another" onPress={p.onBack} />
         </View>
       </Sheet>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
