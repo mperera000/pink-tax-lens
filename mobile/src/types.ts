@@ -8,7 +8,7 @@ export type Product = {
   confidence?: number;
 };
 
-export type Item = Product & { perOz: number };
+export type Item = Product & { perOz: number; priceEstimated?: boolean; url?: string };
 
 export type MatchLabel = 'Same formula' | 'Very similar' | 'Different product';
 

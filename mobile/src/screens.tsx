@@ -108,7 +108,7 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
           <Plate tilt={2} style={{ width: '47%' }}>
             <Label>No. 2 · The twin</Label>
             <Text style={{ fontSize: 13, fontWeight: '700', color: C.plum, marginTop: 3 }}>{a.twin.brand} {a.twin.name}</Text>
-            <Text style={{ fontSize: 12, color: C.plum, marginTop: 3 }}>{a.twin.size} {a.twin.unit} · {money(a.twin.price)} · <Text style={{ fontWeight: '800' }}>{perOz(a.twin.perOz)}</Text></Text>
+            <Text style={{ fontSize: 12, color: C.plum, marginTop: 3 }}>{a.twin.size} {a.twin.unit} · {money(a.twin.price)}{a.twin.priceEstimated ? ' (est.)' : ''} · <Text style={{ fontWeight: '800' }}>{perOz(a.twin.perOz)}</Text></Text>
           </Plate>
         ) : null}
       </View>
