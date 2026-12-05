@@ -58,9 +58,18 @@ export default function App() {
     else Alert.alert('Couldn\u2019t find that', 'Try a fuller name, or paste the product page link.');
   };
 
-  const onSubmit = async () => {
+  const onExample = async (q: string) => {
+    setReading(true);
+    const found = await api.lookup(q);
+    setReading(false);
+    if (!found) return Alert.alert('Couldn\u2019t look that up', 'Check your connection and try again.');
+    setProduct(found);
+    if (found.price > 0 && found.size > 0) onSubmit(found);
+  };
+
+  const onSubmit = async (given?: Product) => {
     setBusy(true);
-    const a = await api.analyze(product);
+    const a = await api.analyze(given ?? product);
     setBusy(false);
     setAnalysis(a);
     setStoreList(null);
@@ -96,7 +105,7 @@ export default function App() {
       <View style={{ flex: 1, backgroundColor: C.pink }}>
         {screen === 'snap' && <SnapScreen onPhoto={onPhoto} onType={onType} onHistory={() => setScreen('history')} />}
         {screen === 'confirm' && (
-          <ConfirmScreen photoUri={photoUri} reading={reading} product={product} setProduct={setProduct} onBack={() => setScreen('snap')} onSubmit={onSubmit} onLookup={onLookup} busy={busy} />
+          <ConfirmScreen photoUri={photoUri} reading={reading} product={product} setProduct={setProduct} onBack={() => setScreen('snap')} onSubmit={() => onSubmit()} onLookup={onLookup} onExample={onExample} busy={busy} />
         )}
         {screen === 'results' && analysis && <ResultsScreen a={analysis} onBack={() => setScreen('snap')} onStores={onStores} />}
         {screen === 'stores' && analysis && (

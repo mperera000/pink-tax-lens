@@ -4,18 +4,19 @@ import { openaiJSON } from '../lib/openai.js';
 
 export const config = { maxDuration: 60 };
 
-type Out = { brand: string; name: string; size: number; unit: string; price: number | null; priceFromSource: boolean; confidence: number };
+type Out = { brand: string; name: string; size: number; unit: string; price: number | null; typicalPrice: number; priceFromSource: boolean; confidence: number };
 
 const schema = {
   type: 'object',
   additionalProperties: false,
-  required: ['brand', 'name', 'size', 'unit', 'price', 'priceFromSource', 'confidence'],
+  required: ['brand', 'name', 'size', 'unit', 'price', 'typicalPrice', 'priceFromSource', 'confidence'],
   properties: {
     brand: { type: 'string' },
     name: { type: 'string', description: 'Product name without the brand' },
     size: { type: 'number', description: 'Size of ONE unit; 0 if unknown' },
     unit: { type: 'string', enum: ['fl oz', 'oz', 'ct', 'ml', 'g'] },
     price: { type: ['number', 'null'], description: 'Price of ONE unit in USD (divide multi-packs); null if none shown' },
+    typicalPrice: { type: 'number', description: 'Your best estimate of the typical current US single-package price in USD, always filled' },
     priceFromSource: { type: 'boolean' },
     confidence: { type: 'number' },
   },
@@ -40,7 +41,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         'For count items (razors, pads) size is the count in one pack and price is that pack\'s price. Only use a price that appears in the text; otherwise null. Convert ml to fl oz only if the page shows fl oz.',
       user: `User typed: ${query}\n\n${source}`,
     });
-    res.status(200).json({ brand: out.brand, name: out.name, size: out.size, unit: out.unit, price: out.price ?? 0, priceSource: isUrl ? 'link' : 'search', confidence: out.confidence });
+    const found = out.price != null && out.price > 0;
+    res.status(200).json({ brand: out.brand, name: out.name, size: out.size, unit: out.unit, price: found ? out.price : out.typicalPrice, priceSource: found ? (isUrl ? 'link' : 'search') : 'estimate', confidence: out.confidence });
   } catch (e) {
     res.status(502).json({ error: String(e) });
   }

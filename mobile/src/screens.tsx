@@ -46,7 +46,13 @@ export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) =>
 }
 
 /* 2 ─ CONFIRM */
-export function ConfirmScreen(p: { photoUri?: string; reading: boolean; product: Product; setProduct: (x: Product) => void; onBack: () => void; onSubmit: () => void; onLookup: (q: string) => void; busy: boolean }) {
+// One-tap examples so anyone (judges included) can try it without owning the product. Runs live.
+const EXAMPLES = [
+  { label: 'Canesten cream', query: 'Canesten clotrimazole 2% internal cream' },
+  { label: 'Venus razors', query: 'Gillette Venus disposable razors 3 count' },
+  { label: 'Dove body wash', query: 'Dove Deep Moisture body wash 22 oz' },
+];
+export function ConfirmScreen(p: { photoUri?: string; reading: boolean; product: Product; setProduct: (x: Product) => void; onBack: () => void; onSubmit: () => void; onLookup: (q: string) => void; onExample: (q: string) => void; busy: boolean }) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const { product: pr, setProduct } = p;
@@ -75,6 +81,19 @@ export function ConfirmScreen(p: { photoUri?: string; reading: boolean; product:
                 style={{ fontSize: 17, fontWeight: '600', color: C.plum, padding: 0, minHeight: 28 }} />
             </View>
             <Btn ghost title={p.reading ? 'Looking it up…' : 'Fill it in for me'} onPress={() => p.onLookup(query.trim())} disabled={p.reading || query.trim().length < 3} />
+            {!pr.brand && !p.reading ? (
+              <View style={{ gap: 8, marginTop: 4 }}>
+                <Label>Or try one — no product needed</Label>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {EXAMPLES.map((x) => (
+                    <Pressable key={x.label} accessibilityRole="button" onPress={() => { setQuery(x.query); p.onExample(x.query); }}
+                      style={({ pressed }) => ({ backgroundColor: C.plum, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+                      <Text style={{ color: C.pink, fontWeight: '700', fontSize: 14 }}>{x.label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
           </>
         ) : null}
         {p.photoUri || pr.brand ? (
@@ -89,7 +108,7 @@ export function ConfirmScreen(p: { photoUri?: string; reading: boolean; product:
             {field('Product', pr.name, (v) => setProduct({ ...pr, name: v }))}
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {field(`Size (${pr.unit || 'oz'})`, pr.size ? String(pr.size) : '', (v) => setProduct({ ...pr, size: parseFloat(v) || 0 }), 'decimal-pad')}
-              {field(pr.priceSource === 'shelf_tag' ? 'Price · shelf tag' : 'Price', pr.price ? String(pr.price) : '', (v) => setProduct({ ...pr, price: parseFloat(v.replace('$', '')) || 0 }), 'decimal-pad')}
+              {field(pr.priceSource === 'shelf_tag' ? 'Price · shelf tag' : pr.priceSource === 'estimate' ? 'Price · typical, edit me' : 'Price', pr.price ? String(pr.price) : '', (v) => setProduct({ ...pr, price: parseFloat(v.replace('$', '')) || 0 }), 'decimal-pad')}
             </View>
           </>
         )}
