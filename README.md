@@ -14,6 +14,11 @@ Install the free **Expo Go** app, then scan this with your phone's camera (or op
 
 <p align="center"><img src="pink-twin-qr.png" width="260" alt="QR code that opens Pink Twin in Expo Go"></p>
 
+## Pitch and demo
+
+- **Demo video (24 s):** [pitch/pink-twin-demo-30s.mp4](pitch/pink-twin-demo-30s.mp4): Midol Liquid Gels vs Advil Liqui-Gels, the same ibuprofen 200 mg, a 75% pink tax.
+- **Slides (2-minute pitch):** [pitch/deck.html](pitch/deck.html). Download and open it in a browser; press N for speaker notes. Details in [pitch/README.md](pitch/README.md).
+
 ## What it does
 
 1. **Snap it or type it.** These are two equal ways in: a photo of the product and its shelf tag, or a product name or link. One-tap examples (Canesten cream, Venus razors, Dove body wash) let anyone try it without the product in hand.

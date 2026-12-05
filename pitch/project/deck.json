@@ -1,0 +1,50 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T04:31:00Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "Pink Twin pitch",
+ "order": [
+  "cover",
+  "problem",
+  "how",
+  "demo",
+  "smart",
+  "built",
+  "try"
+ ],
+ "cover": "cover",
+ "sections": {
+  "s1": {
+   "description": "Why the pink tax matters",
+   "start": "cover"
+  },
+  "s2": {
+   "description": "What Pink Twin does, shown live",
+   "start": "how"
+  },
+  "s3": {
+   "description": "How it’s built and how to try it",
+   "start": "smart"
+  }
+ },
+ "faces": {
+  "caprasimo": {
+   "family": "Caprasimo",
+   "href": "https://fonts.googleapis.com/css2?family=Caprasimo&display=swap"
+  },
+  "dm-sans": {
+   "family": "DM Sans",
+   "href": "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap"
+  }
+ },
+ "designSystems": []
+}
