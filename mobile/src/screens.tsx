@@ -1,3 +1,4 @@
+import type React from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { useState } from 'react';
@@ -8,6 +9,18 @@ import type { Analysis, HistoryEntry, Product, Store } from './types';
 import { Art, Btn, Chip, H, Label, P, Plate, RoundBtn, Sheet, money, perOz, s, unitShort } from './ui';
 
 const savingsPerBottle = (a: Analysis) => (a.twin ? Math.max(0, a.her.price - a.twin.perOz * a.her.size) : 0);
+
+/** Two equal-weight ways in: photo or text. */
+function ChoiceTile(p: { title: string; sub: string; glyph: React.ReactNode; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={p.title} onPress={p.onPress}
+      style={({ pressed }) => [s.card, { flex: 1, minHeight: 150, gap: 8, borderWidth: 2, borderColor: C.plum, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+      <View style={{ height: 36, justifyContent: 'center' }}>{p.glyph}</View>
+      <H size={22}>{p.title}</H>
+      <Text style={{ fontSize: 13, lineHeight: 18, color: C.plum }}>{p.sub}</Text>
+    </Pressable>
+  );
+}
 
 /* 1 ─ SNAP */
 export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) => void; onType: () => void; onHistory: () => void }) {
@@ -26,19 +39,15 @@ export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) =>
         </View>
         <RoundBtn label="History" glyph="◷" onPress={p.onHistory} />
       </View>
-      <Art source={art.faucet} height={560 + insets.top} />
+      <Art source={art.faucet} height={440 + insets.top} />
       <Sheet>
         <H size={36}>{'Hold it up\nto the light.'}</H>
-        <P>Snap a “for her” product and its shelf tag. We’ll find what it really costs.</P>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-          <Pressable onPress={p.onType} hitSlop={10} style={{ minWidth: 80, minHeight: 44, justifyContent: 'center' }}>
-            <Text style={{ fontWeight: '700', fontSize: 15, color: C.plum, textDecorationLine: 'underline' }}>Type it in</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Take photo" onPress={snap}
-            style={({ pressed }) => ({ width: 82, height: 82, borderRadius: 41, backgroundColor: C.cream, borderWidth: 5, borderColor: C.plum, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-            <Text style={{ position: 'absolute', top: -14, right: -10, fontSize: 26, color: C.white, textShadowColor: C.plum, textShadowRadius: 2 }}>✦</Text>
-          </Pressable>
-          <View style={{ minWidth: 80 }} />
+        <P>Check any “for her” product. We’ll find what it really costs.</P>
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
+          <ChoiceTile title="Snap it" sub="Photo of the product and its shelf tag" onPress={snap}
+            glyph={<View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 4, borderColor: C.plum, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.plum }} /></View>} />
+          <ChoiceTile title="Type it" sub="A product name or a link to its page" onPress={p.onType}
+            glyph={<Text style={{ fontFamily: F.display, fontSize: 30, lineHeight: 34, color: C.plum }}>Aa</Text>} />
         </View>
       </Sheet>
     </View>
