@@ -41,7 +41,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       system:
         'Identify one personal-care product from the text and return its brand, name, size and single-unit US price. ' +
         (isUrl ? 'The text is the product page itself.' : 'The text is web search results; pick the product that best matches the user\'s words, preferring the most common single-unit size. ') +
-        'For count items (razors, pads) size is the count in one pack and price is that pack\'s price. Only use a price that appears in the text; otherwise null. Convert ml to fl oz only if the page shows fl oz.',
+        'For count items (razors, pads) size is the count in one pack and price is that pack\'s price. Only use a price that appears in the text; otherwise null. Convert ml to fl oz only if the page shows fl oz. ' +
+        'Use the REGULAR everyday shelf price at a major US retailer (Walmart, Target, CVS, Walgreens, Amazon), never a sale, clearance, coupon, subscribe-and-save or multi-buy price. typicalPrice is that regular price too.',
       user: `User typed: ${query}\n\n${source}`,
     });
     const found = out.price != null && out.price > 0;

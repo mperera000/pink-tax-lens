@@ -89,10 +89,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       system:
         'You help find the "pink tax": a product marketed to women that costs more than an equivalent not marketed to women. ' +
         'Decide what an honest equivalent ("twin") is for this product:\n' +
-        '- medicine (OTC drugs, creams, pain relievers): same active ingredient(s), same strength and similar form; ANY brand or generic not marketed to women (e.g. Gyne-Lotrimin/Canesten clotrimazole 1% -> Lotrimin AF clotrimazole 1%; Midol ibuprofen -> Advil).\n' +
+        '- medicine (OTC drugs, creams, pain relievers): same active ingredient(s), same strength and similar form; ANY brand or generic not marketed to women; the twin is the CHEAPEST such equivalent, and store-brand generics (Equate, Up&Up, CVS Health, Walgreens, Amazon Basic Care) count (e.g. Midol Liquid Gels ibuprofen 200 mg -> store-brand ibuprofen 200 mg liquid-filled capsules; Gyne-Lotrimin clotrimazole 1% -> generic clotrimazole 1%). Never another product marketed for periods or to women (e.g. Pamprin, Midol).\n' +
         '- personal_care (washes, deodorant, lotion, shaving cream): prefer the same brand\'s men\'s or unisex line with the same core formula; otherwise another brand\'s men\'s/unisex equivalent.\n' +
         '- tool (razors, brushes): same specs (blade count, features), men\'s or unisex.\n' +
-        'Write 3 web searches that would surface that twin and its US price, plus her product\'s ingredients.',
+        'Write 3 web searches that would surface that twin and its US price (for medicine, include one for the store-brand generic, e.g. "Equate ibuprofen 200 mg liquid gels 20 count price"), plus her product\'s ingredients.',
       user: her,
     });
 
@@ -105,8 +105,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       schema: pickSchema,
       system:
         `Category: ${plan.category}. Key facts: ${plan.keyFacts}. Twin rule: ${plan.twinRule}\n` +
-        'Pick the single best twin that is NOT marketed to women and follows the twin rule. Never return the same product or another women-marketed product. ' +
-        'Prefer prices that appear in the search results (single package; divide multi-packs). If none, use the typical current US online price and set priceFromSource=false. ' +
+        'Pick the single best twin that is NOT marketed to women and follows the twin rule. Never return the same product or another product marketed to women or for periods (e.g. Pamprin). ' +
+        'For medicine, pick the cheapest equivalent with a price in the results, store-brand generics included; name a big brand (e.g. Advil) in alternatives instead. ' +
+        'Twin price: Use the REGULAR everyday shelf price at a major US retailer (Walmart, Target, CVS, Walgreens, Amazon), never a sale, clearance, coupon, subscribe-and-save or multi-buy price. Compare like with like: if her price is from one of those retailers, use the twin\'s regular price at the SAME retailer when the results show it. ' +
+        'Prefer prices that appear in the search results (single package; divide multi-packs). If none, use the typical regular US price and set priceFromSource=false. ' +
         'twinType: "Same medicine" for drugs with the same active ingredient and strength, "Same formula" for cosmetics, "Same specs" for tools. ' +
         'matchLabel: "Same formula" when actives/core ingredients and strength are identical; "Very similar" when the core is the same but inactive ingredients, scent or format differ; ' +
         '"Different product" when the core differs. matchPct: Same 90-100, Very similar 70-89, Different <70. ' +

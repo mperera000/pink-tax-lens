@@ -57,7 +57,7 @@ export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) =>
 /* 2 ─ CONFIRM */
 // One-tap examples so anyone (judges included) can try it without owning the product. Runs live.
 const EXAMPLES = [
-  { label: 'Midol vs Advil', query: 'Midol Liquid Gels ibuprofen 200 mg 20 count' },
+  { label: 'Midol liquid gels', query: 'Midol Liquid Gels ibuprofen 200 mg 20 count' },
   { label: 'Venus razors', query: 'Gillette Venus disposable razors 3 count' },
   { label: 'Canesten cream', query: 'Canesten clotrimazole 2% internal cream' },
 ];
