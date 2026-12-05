@@ -1,0 +1,286 @@
+import * as ImagePicker from 'expo-image-picker';
+import { Image } from 'expo-image';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { C, F, art } from './theme';
+import type { Analysis, HistoryEntry, Product, Store } from './types';
+import { Art, Btn, Chip, H, Label, P, Plate, RoundBtn, Sheet, money, perOz, s } from './ui';
+
+const savingsPerBottle = (a: Analysis) => (a.twin ? Math.max(0, a.her.price - a.twin.perOz * a.her.size) : 0);
+
+/* 1 ─ SNAP */
+export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) => void; onType: () => void; onHistory: () => void }) {
+  const insets = useSafeAreaInsets();
+  const snap = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, base64: true };
+    const res = perm.granted ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+    if (!res.canceled && res.assets[0]) p.onPhoto(res.assets[0].uri, res.assets[0].base64 ?? null);
+  };
+  return (
+    <View style={{ flex: 1, backgroundColor: C.pink }}>
+      <View style={[s.top, { top: insets.top + 8 }]}>
+        <View style={{ backgroundColor: C.pink, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999 }}>
+          <H size={22}>Pink Tax Lens</H>
+        </View>
+        <RoundBtn label="History" glyph="◷" onPress={p.onHistory} />
+      </View>
+      <Art source={art.faucet} height={560 + insets.top} />
+      <Sheet>
+        <H size={36}>{'Hold it up\nto the light.'}</H>
+        <P>Snap a "for her" product and its shelf tag. We'll find what it really costs.</P>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+          <Pressable onPress={p.onType} hitSlop={10} style={{ minWidth: 80, minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ fontWeight: '700', fontSize: 15, color: C.plum, textDecorationLine: 'underline' }}>Type it in</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Take photo" onPress={snap}
+            style={({ pressed }) => ({ width: 82, height: 82, borderRadius: 41, backgroundColor: C.cream, borderWidth: 5, borderColor: C.plum, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+            <Text style={{ position: 'absolute', top: -14, right: -10, fontSize: 26, color: C.white, textShadowColor: C.plum, textShadowRadius: 2 }}>✦</Text>
+          </Pressable>
+          <View style={{ minWidth: 80 }} />
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
+/* 2 ─ CONFIRM */
+export function ConfirmScreen(p: { photoUri?: string; reading: boolean; product: Product; setProduct: (x: Product) => void; onBack: () => void; onSubmit: () => void; busy: boolean }) {
+  const insets = useSafeAreaInsets();
+  const { product: pr, setProduct } = p;
+  const field = (label: string, value: string, onChange: (v: string) => void, kb: 'default' | 'decimal-pad' = 'default') => (
+    <View style={[s.card, { flex: 1, gap: 2 }]}>
+      <Label>{label}</Label>
+      <TextInput value={value} onChangeText={onChange} keyboardType={kb} placeholder="Tap to add" placeholderTextColor="#3B0A3B88"
+        style={{ fontSize: 18, fontWeight: '600', color: C.plum, padding: 0 }} />
+    </View>
+  );
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.pink }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+      <View style={[s.top, { top: insets.top + 8 }]}>
+        <RoundBtn label="Retake" glyph="‹" onPress={p.onBack} />
+        <Chip>{p.reading ? 'Reading your photo…' : p.photoUri ? `Read from photo · ${Math.round((pr.confidence ?? 0.9) * 100)}% sure` : 'Typed in'}</Chip>
+      </View>
+      {p.photoUri ? <Image source={{ uri: p.photoUri }} style={{ width: '100%', height: 340 + insets.top }} contentFit="cover" /> : <Art source={art.bottle} height={340 + insets.top} />}
+      <Sheet>
+        <H size={30}>Did we read it right?</H>
+        <P style={{ fontSize: 13 }}>Tap any line to fix it.</P>
+        {p.reading ? <ActivityIndicator color={C.plum} style={{ marginVertical: 20 }} /> : (
+          <>
+            {field('Brand', pr.brand, (v) => setProduct({ ...pr, brand: v }))}
+            {field('Product', pr.name, (v) => setProduct({ ...pr, name: v }))}
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {field(`Size (${pr.unit || 'oz'})`, pr.size ? String(pr.size) : '', (v) => setProduct({ ...pr, size: parseFloat(v) || 0 }), 'decimal-pad')}
+              {field(pr.priceSource === 'shelf_tag' ? 'Price · shelf tag' : 'Price', pr.price ? String(pr.price) : '', (v) => setProduct({ ...pr, price: parseFloat(v.replace('$', '')) || 0 }), 'decimal-pad')}
+            </View>
+          </>
+        )}
+        <View style={{ marginTop: 'auto', paddingTop: 10 }}>
+          <Btn title={p.busy ? 'Finding the twin…' : 'Find the twin'} onPress={p.onSubmit} disabled={p.busy || p.reading || !pr.brand || !pr.name || !pr.size || !pr.price} />
+        </View>
+      </Sheet>
+    </ScrollView>
+  );
+}
+
+/* 3 ─ RESULTS */
+export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: () => void }) {
+  const insets = useSafeAreaInsets();
+  const { a } = p;
+  const rows = Array.from({ length: Math.max(a.ingredients.her.length, a.ingredients.twin.length) }, (_, i) => i);
+  const sharedCount = a.ingredients.her.filter((x) => a.ingredients.twin.map((t) => t.toLowerCase()).includes(x.toLowerCase())).length;
+  const isShared = (x: string, other: string[]) => other.some((o) => o.toLowerCase() === x.toLowerCase());
+  const head =
+    a.verdict === 'pink_tax'
+      ? { label: "You're paying the pink tax", big: `+$${a.premiumPerOz.toFixed(2)}`, unit: '/oz', line: `The pink one costs ${Math.round(a.premiumPct)}% more per ounce for ${a.match.label === 'Same formula' ? 'the same' : 'nearly the same'} formula.` }
+      : a.verdict === 'no_tax'
+        ? { label: 'No pink tax here', big: 'Fair price', unit: '', line: 'The "for her" version costs the same or less per ounce than its twin.' }
+        : { label: 'No true twin found', big: 'No twin', unit: '', line: `Nothing from ${a.her.brand} matches this formula closely enough to compare.` };
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.pink }}>
+      <View style={[s.top, { top: insets.top + 8, alignItems: 'flex-start' }]}>
+        <Plate tilt={-2} style={{ width: '47%' }}>
+          <Label>No. 1 · Hers</Label>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: C.plum, marginTop: 3 }}>{a.her.brand} {a.her.name}</Text>
+          <Text style={{ fontSize: 12, color: C.plum, marginTop: 3 }}>{a.her.size} {a.her.unit} · {money(a.her.price)} · <Text style={{ fontWeight: '800' }}>{perOz(a.her.perOz)}</Text></Text>
+        </Plate>
+        {a.twin ? (
+          <Plate tilt={2} style={{ width: '47%' }}>
+            <Label>No. 2 · The twin</Label>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: C.plum, marginTop: 3 }}>{a.twin.brand} {a.twin.name}</Text>
+            <Text style={{ fontSize: 12, color: C.plum, marginTop: 3 }}>{a.twin.size} {a.twin.unit} · {money(a.twin.price)} · <Text style={{ fontWeight: '800' }}>{perOz(a.twin.perOz)}</Text></Text>
+          </Plate>
+        ) : null}
+      </View>
+      <Art source={a.verdict === 'no_twin' ? art.bottle : art.twins} height={500 + insets.top} />
+      <Sheet style={{ gap: 12 }}>
+        <Label>{head.label}</Label>
+        <Text style={{ fontFamily: F.display, fontSize: 58, lineHeight: 60, color: C.plum }}>
+          {head.big}<Text style={{ fontFamily: undefined, fontSize: 18, fontWeight: '800' }}>{head.unit}</Text>
+        </Text>
+        <P>{head.line}</P>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <Chip>{a.match.label} · {a.match.pct}%</Chip>
+          {a.twin ? <Chip>{sharedCount} of {a.ingredients.her.length} shared</Chip> : null}
+        </View>
+
+        {a.twin ? (
+          <View style={[s.card, { gap: 8 }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Label>Ingredients</Label>
+              <Text style={{ fontSize: 11, color: C.plum }}><Text style={{ backgroundColor: C.pink, fontWeight: '700' }}> shared </Text> · ① top 5</Text>
+            </View>
+            {rows.map((i) => {
+              const h = a.ingredients.her[i];
+              const t = a.ingredients.twin[i];
+              const n = i < 5 ? '①②③④⑤'[i] + ' ' : '';
+              return (
+                <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
+                  {[{ x: h, other: a.ingredients.twin }, { x: t, other: a.ingredients.her }].map((c, j) => (
+                    <Text key={j} style={{ flex: 1, fontSize: 12, lineHeight: 16, color: C.plum, paddingVertical: 3, paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden', backgroundColor: c.x && isShared(c.x, c.other) ? C.pink : 'transparent' }}>
+                      {c.x ? <Text style={{ fontWeight: '800' }}>{n}</Text> : null}{c.x ?? ''}
+                    </Text>
+                  ))}
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {a.alternatives.length ? (
+          <>
+            <Label style={{ marginTop: 2 }}>Even cheaper look-alikes</Label>
+            {a.alternatives.map((x, i) => (
+              <View key={i} style={[s.card, { flexDirection: 'row', alignItems: 'center' }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '700', fontSize: 14, color: C.plum }}>{x.brand} {x.name}</Text>
+                  <Text style={{ fontSize: 12, color: C.plum, marginTop: 2 }}>{x.size} {x.unit} · {x.matchPct}% match</Text>
+                </View>
+                <H size={20}>{perOz(x.perOz)}</H>
+              </View>
+            ))}
+          </>
+        ) : null}
+
+        <View style={{ gap: 10, marginTop: 4 }}>
+          {a.twin ? <Btn title="Where to buy the twin" onPress={p.onStores} /> : null}
+          <Btn ghost title="Scan another" onPress={p.onBack} />
+        </View>
+      </Sheet>
+    </ScrollView>
+  );
+}
+
+/* 4 ─ WHERE TO BUY */
+export function StoresScreen(p: { a: Analysis; stores: Store[] | null; savedSoFar: number; onBack: () => void; onSwitch: (saved: number) => void }) {
+  const insets = useSafeAreaInsets();
+  const cheapest = p.stores?.length ? Math.min(...p.stores.map((x) => x.perOz)) : null;
+  const saved = savingsPerBottle(p.a);
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.pink }} contentContainerStyle={{ flexGrow: 1 }}>
+      <View style={[s.top, { top: insets.top + 8 }]}><RoundBtn label="Back to results" glyph="‹" onPress={p.onBack} /></View>
+      <Art source={art.coins} height={250 + insets.top} />
+      <Sheet>
+        <H size={30}>Where to buy</H>
+        <P style={{ fontSize: 13 }}>{p.a.twin?.brand} {p.a.twin?.name} · {p.a.twin?.size} {p.a.twin?.unit} · online</P>
+        {!p.stores ? <ActivityIndicator color={C.plum} style={{ marginVertical: 20 }} /> : p.stores.map((x) => {
+          const best = x.perOz === cheapest;
+          return (
+            <Pressable key={x.store} onPress={() => Linking.openURL(x.url)} accessibilityRole="link"
+              style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }, best && { backgroundColor: C.plum }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '700', fontSize: 16, color: best ? C.cream : C.plum }}>{x.store}</Text>
+                <Text style={{ fontSize: 13, color: best ? C.cream : C.plum, marginTop: 2 }}>{money(x.price)} · {perOz(x.perOz)}{best ? ' · cheapest' : ''}</Text>
+              </View>
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.pink, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 18, color: C.plum, fontWeight: '800' }}>↗</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+        <P style={{ marginTop: 4 }}>Switching keeps <Text style={{ fontFamily: F.display, fontSize: 22 }}>{money(saved)}</Text> a bottle.</P>
+        <View style={{ marginTop: 'auto', gap: 8, paddingTop: 8 }}>
+          <Btn title="I'll switch" onPress={() => p.onSwitch(saved)} />
+          <Text style={{ textAlign: 'center', fontSize: 12, color: C.plum }}>Pink Tax Saved so far: <Text style={{ fontWeight: '800' }}>{money(p.savedSoFar)}</Text></Text>
+        </View>
+      </Sheet>
+    </ScrollView>
+  );
+}
+
+/* 5 ─ SHARE */
+export function ShareScreen(p: { a: Analysis; painting: string | null; painting_loading: boolean; onDone: () => void }) {
+  const insets = useSafeAreaInsets();
+  const pct = Math.round(p.a.premiumPct);
+  const saved = savingsPerBottle(p.a);
+  const share = async () => {
+    try {
+      await Share.share({
+        message: `I was paying a ${pct}% pink tax on ${p.a.her.brand} ${p.a.her.name}. Switching keeps ${money(saved)} a bottle. Found with Pink Tax Lens 💗`,
+        url: p.painting ?? undefined,
+      });
+    } catch (e) {
+      Alert.alert('Could not share', String(e));
+    }
+  };
+  return (
+    <View style={{ flex: 1, backgroundColor: C.lilac, paddingTop: insets.top + 20, paddingHorizontal: 22, paddingBottom: insets.bottom + 16 }}>
+      <H size={30}>Your pink tax, framed</H>
+      <View style={{ alignItems: 'center', marginTop: 20, gap: 18 }}>
+        <View style={{ padding: 14, backgroundColor: C.plum, borderRadius: 6, transform: [{ rotate: '-1.5deg' }], shadowColor: C.plum, shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 14 } }}>
+          <View style={{ width: 250, height: 330 }}>
+            <Image source={p.painting ? { uri: p.painting } : art.bottle} style={{ width: 250, height: 330 }} contentFit="cover" transition={300} />
+            {p.painting_loading ? <ActivityIndicator color={C.cream} style={{ position: 'absolute', top: 12, left: 12 }} /> : null}
+            <Text style={{ position: 'absolute', right: 12, bottom: 8, fontFamily: F.display, fontSize: 30, color: C.cream, textShadowColor: C.plum, textShadowRadius: 8 }}>+{pct}%</Text>
+          </View>
+        </View>
+        <Plate style={{ width: 250, alignItems: 'center' }}>
+          <H size={16}>"The Pink Tax"</H>
+          <Text style={{ fontSize: 12, color: C.plum, textAlign: 'center', marginTop: 2 }}>{p.a.her.name} vs. its twin, gouache, 2026.{'\n'}I kept {money(saved)} a bottle.</Text>
+        </Plate>
+      </View>
+      <View style={{ marginTop: 'auto', gap: 10 }}>
+        <Btn title="Share" onPress={share} />
+        <Btn ghost title="Done" onPress={p.onDone} />
+      </View>
+    </View>
+  );
+}
+
+/* 6 ─ HISTORY */
+export function HistoryScreen(p: { history: HistoryEntry[]; total: number; onScan: () => void }) {
+  const insets = useSafeAreaInsets();
+  const switches = p.history.filter((h) => h.saved > 0).length;
+  const chip = (h: HistoryEntry) =>
+    h.verdict === 'pink_tax' ? { t: `+${Math.round(h.premiumPct)}%${h.saved ? ' · switched' : ''}`, dark: true } : h.verdict === 'no_tax' ? { t: 'No pink tax', dark: false } : { t: 'No true twin', dark: false };
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.pink }} contentContainerStyle={{ flexGrow: 1 }}>
+      <View style={[s.top, { top: insets.top + 8 }]}><RoundBtn label="Scan" glyph="‹" onPress={p.onScan} /></View>
+      <View>
+        <Art source={art.jar} height={300 + insets.top} />
+        <Plate tilt={-2} style={{ position: 'absolute', left: 20, bottom: 74 }}>
+          <Label>Pink Tax Saved</Label>
+          <H size={40}>{money(p.total)}</H>
+          <Text style={{ fontSize: 12, color: C.plum }}>from {switches} {switches === 1 ? 'switch' : 'switches'}</Text>
+        </Plate>
+      </View>
+      <Sheet style={{ gap: 8 }}>
+        <H size={30}>Your gallery</H>
+        {p.history.length === 0 ? <P>No scans yet. Your first one will hang here.</P> : null}
+        {p.history.map((h) => {
+          const c = chip(h);
+          return (
+            <View key={h.id} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '700', fontSize: 14, color: C.plum }}>{h.product}</Text>
+                <Text style={{ fontSize: 12, color: C.plum, marginTop: 2 }}>{new Date(h.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
+              </View>
+              <Chip dark={c.dark}>{c.t}</Chip>
+            </View>
+          );
+        })}
+        <View style={{ marginTop: 'auto', paddingTop: 8 }}><Btn title="Scan a product" onPress={p.onScan} /></View>
+      </Sheet>
+    </ScrollView>
+  );
+}

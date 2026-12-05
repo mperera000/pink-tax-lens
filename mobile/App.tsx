@@ -1,58 +1,105 @@
+import { useFonts, Caprasimo_400Regular } from '@expo-google-fonts/caprasimo';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { API_URL } from './src/config';
+import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import * as api from './src/api';
+import { ConfirmScreen, HistoryScreen, ResultsScreen, ShareScreen, SnapScreen, StoresScreen } from './src/screens';
+import { loadHistory, saveHistory, totalSaved } from './src/storage';
+import { C } from './src/theme';
+import type { Analysis, HistoryEntry, Product, Store } from './src/types';
 
-const PINK = '#FFBAFF';
-const PLUM = '#3B0A3B';
-
-type Status = { state: 'loading' } | { state: 'ok'; message: string } | { state: 'error'; message: string };
+type Screen = 'snap' | 'confirm' | 'results' | 'stores' | 'share' | 'history';
+const empty: Product = { brand: '', name: '', size: 0, unit: 'fl oz', price: 0, priceSource: 'typed' };
 
 export default function App() {
-  const [status, setStatus] = useState<Status>({ state: 'loading' });
-
-  const ping = async () => {
-    setStatus({ state: 'loading' });
-    try {
-      const res = await fetch(`${API_URL}/api/hello`);
-      const json = await res.json();
-      setStatus({ state: 'ok', message: json.message ?? 'ok' });
-    } catch (e) {
-      setStatus({ state: 'error', message: String(e) });
-    }
-  };
+  const [fontsLoaded] = useFonts({ Caprasimo_400Regular });
+  const [screen, setScreen] = useState<Screen>('snap');
+  const [photoUri, setPhotoUri] = useState<string | undefined>();
+  const [reading, setReading] = useState(false);
+  const [product, setProduct] = useState<Product>(empty);
+  const [busy, setBusy] = useState(false);
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [storeList, setStoreList] = useState<Store[] | null>(null);
+  const [painting, setPainting] = useState<string | null>(null);
+  const [paintingLoading, setPaintingLoading] = useState(false);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [scanId, setScanId] = useState<string | null>(null);
 
   useEffect(() => {
-    ping();
+    loadHistory().then(setHistory);
   }, []);
 
+  const updateHistory = (next: HistoryEntry[]) => {
+    setHistory(next);
+    saveHistory(next);
+  };
+
+  const onPhoto = async (uri: string, base64: string | null) => {
+    setPhotoUri(uri);
+    setScreen('confirm');
+    setReading(true);
+    const p = base64 ? await api.identify(base64) : empty;
+    setProduct(p);
+    setReading(false);
+  };
+
+  const onType = () => {
+    setPhotoUri(undefined);
+    setProduct(empty);
+    setScreen('confirm');
+  };
+
+  const onSubmit = async () => {
+    setBusy(true);
+    const a = await api.analyze(product);
+    setBusy(false);
+    setAnalysis(a);
+    setStoreList(null);
+    setPainting(null);
+    const id = String(Date.now());
+    setScanId(id);
+    updateHistory([
+      { id, date: new Date().toISOString(), product: `${a.her.brand} ${a.her.name}`, verdict: a.verdict, premiumPct: a.premiumPct, saved: 0 },
+      ...history,
+    ]);
+    setScreen('results');
+  };
+
+  const onStores = async () => {
+    if (!analysis) return;
+    setScreen('stores');
+    if (!storeList) setStoreList(await api.stores(analysis));
+  };
+
+  const onSwitch = async (saved: number) => {
+    if (!analysis) return;
+    updateHistory(history.map((h) => (h.id === scanId ? { ...h, saved } : h)));
+    setScreen('share');
+    setPaintingLoading(true);
+    setPainting(await api.shareCard(analysis));
+    setPaintingLoading(false);
+  };
+
+  if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: C.pink }} />;
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Pink Tax Lens</Text>
-      <Text style={styles.subtitle}>See what "for her" really costs.</Text>
-      <View style={styles.card}>
-        <Text style={styles.label}>Backend</Text>
-        <Text style={styles.body}>
-          {status.state === 'loading' ? 'Checking…' : status.message}
-        </Text>
-        <Text style={styles.small}>{API_URL}</Text>
+    <SafeAreaProvider>
+      <View style={{ flex: 1, backgroundColor: C.pink }}>
+        {screen === 'snap' && <SnapScreen onPhoto={onPhoto} onType={onType} onHistory={() => setScreen('history')} />}
+        {screen === 'confirm' && (
+          <ConfirmScreen photoUri={photoUri} reading={reading} product={product} setProduct={setProduct} onBack={() => setScreen('snap')} onSubmit={onSubmit} busy={busy} />
+        )}
+        {screen === 'results' && analysis && <ResultsScreen a={analysis} onBack={() => setScreen('snap')} onStores={onStores} />}
+        {screen === 'stores' && analysis && (
+          <StoresScreen a={analysis} stores={storeList} savedSoFar={totalSaved(history)} onBack={() => setScreen('results')} onSwitch={onSwitch} />
+        )}
+        {screen === 'share' && analysis && (
+          <ShareScreen a={analysis} painting={painting} painting_loading={paintingLoading} onDone={() => setScreen('history')} />
+        )}
+        {screen === 'history' && <HistoryScreen history={history} total={totalSaved(history)} onScan={() => setScreen('snap')} />}
+        <StatusBar style="dark" />
       </View>
-      <Pressable style={styles.button} onPress={ping}>
-        <Text style={styles.buttonText}>Ping again</Text>
-      </Pressable>
-      <StatusBar style="dark" />
-    </View>
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PINK, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  title: { fontSize: 36, fontWeight: '800', color: PLUM },
-  subtitle: { fontSize: 16, color: PLUM, marginTop: 6, marginBottom: 28 },
-  card: { width: '100%', backgroundColor: '#FFF0FF', borderRadius: 20, padding: 20, borderWidth: 2, borderColor: PLUM },
-  label: { fontSize: 12, fontWeight: '700', color: PLUM, textTransform: 'uppercase', letterSpacing: 1 },
-  body: { fontSize: 18, color: PLUM, marginTop: 6 },
-  small: { fontSize: 11, color: PLUM, opacity: 0.6, marginTop: 10 },
-  button: { marginTop: 20, backgroundColor: PLUM, paddingVertical: 14, paddingHorizontal: 28, borderRadius: 999 },
-  buttonText: { color: PINK, fontWeight: '700', fontSize: 16 },
-});
