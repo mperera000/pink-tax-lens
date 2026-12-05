@@ -30,8 +30,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const isUrl = /^https?:\/\/\S+$/i.test(query);
   try {
-    const source = isUrl ? await scrape(query) : asText(await search(`${query} price size`));
-    if (!source) return res.status(422).json({ error: isUrl ? 'Could not read that page' : 'Nothing found' });
+    let source = isUrl ? await scrape(query) : asText(await search(`${query} price size`));
+    // Never dead-end: if Context.dev is rate-limited or the page blocks scraping, identify from the words
+    // (or the URL slug) alone and use a typical price, which the app marks for the user to check.
+    if (!source && !isUrl) source = asText(await search(query));
+    if (!source) source = '(No web results available. Identify the product from the user\'s words or the URL path; price must be null.)';
     const out = await openaiJSON<Out>({
       schemaName: 'product',
       schema,
