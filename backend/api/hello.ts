@@ -26,5 +26,5 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
     contextWorks = r.ok;
   }
-  res.status(200).json({ message: 'Hello from Pink Tax Lens 💗', env, openaiWorks, contextWorks, models: models?.length, time: new Date().toISOString() });
+  res.status(200).json({ message: 'Hello from Pink Twin 💗', env, openaiWorks, contextWorks, models: models?.length, time: new Date().toISOString() });
 }

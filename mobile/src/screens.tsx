@@ -35,7 +35,7 @@ export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) =>
     <View style={{ flex: 1, backgroundColor: C.pink }}>
       <View style={[s.top, { top: insets.top + 8 }]}>
         <View style={{ backgroundColor: C.pink, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999 }}>
-          <H size={22}>Pink Tax Lens</H>
+          <H size={22}>Pink Twin</H>
         </View>
         <RoundBtn label="History" glyph="◷" onPress={p.onHistory} />
       </View>
@@ -283,7 +283,7 @@ export function ShareScreen(p: { a: Analysis; painting: string | null; painting_
   const share = async () => {
     try {
       await Share.share({
-        message: `I was paying a ${pct}% pink tax on ${p.a.her.brand} ${p.a.her.name}. Switching keeps ${money(saved)} a bottle. Found with Pink Tax Lens 💗`,
+        message: `I was paying a ${pct}% pink tax on ${p.a.her.brand} ${p.a.her.name}. Switching keeps ${money(saved)} a bottle. Found with Pink Twin 💗`,
         url: p.painting ?? undefined,
       });
     } catch (e) {
