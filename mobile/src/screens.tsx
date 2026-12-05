@@ -57,7 +57,7 @@ export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) =>
 /* 2 ─ CONFIRM */
 // One-tap examples so anyone (judges included) can try it without owning the product. Runs live.
 const EXAMPLES = [
-  { label: 'Venus razors vs men’s', query: 'Gillette Venus disposable razors 3 count' },
+  { label: 'Satin Care shave gel', query: 'Gillette Satin Care women\'s shave gel 7 oz' },
   { label: 'Canesten cream', query: 'Canesten clotrimazole 2% internal cream' },
   { label: 'Dove body wash', query: 'Dove Deep Moisture body wash 22 oz' },
 ];
