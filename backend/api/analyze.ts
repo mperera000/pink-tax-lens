@@ -6,47 +6,68 @@ import { openaiJSON } from '../lib/openai.js';
 export const config = { maxDuration: 60 };
 
 type Product = { brand: string; name: string; size: number; unit: string; price: number };
-type Found = {
-  twin: { found: boolean; brand: string; name: string; size: number; unit: string; price: number; priceFromSource: boolean; url: string };
+
+/* ── Pass 1: what kind of product is this, and what makes something its twin? ── */
+type Plan = { category: 'medicine' | 'personal_care' | 'tool' | 'other'; keyFacts: string; twinRule: string; queries: string[] };
+const planSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['category', 'keyFacts', 'twinRule', 'queries'],
+  properties: {
+    category: { type: 'string', enum: ['medicine', 'personal_care', 'tool', 'other'] },
+    keyFacts: { type: 'string', description: 'The facts that define an equivalent, e.g. "clotrimazole 1% topical cream, antifungal" or "5-blade cartridge razor"' },
+    twinRule: { type: 'string', description: 'One sentence: what a twin must share with this product' },
+    queries: { type: 'array', items: { type: 'string' }, description: '3 web searches that would find the best non-women-marketed twin and its price' },
+  },
+};
+
+/* ── Pass 3: pick the twin and explain it ── */
+type Pick = {
+  twin: { found: boolean; brand: string; name: string; size: number; price: number; priceFromSource: boolean; url: string };
+  twinType: 'Same medicine' | 'Same formula' | 'Same specs';
+  whyTwin: string[];
+  differences: string[];
+  caution: string;
   herIngredients: string[];
   twinIngredients: string[];
   matchLabel: 'Same formula' | 'Very similar' | 'Different product';
   matchPct: number;
-  alternatives: { brand: string; name: string; size: number; unit: string; price: number; matchPct: number }[];
+  alternatives: { brand: string; name: string; size: number; price: number; matchPct: number }[];
 };
-
-const item = {
+const alt = {
   type: 'object',
   additionalProperties: false,
-  required: ['brand', 'name', 'size', 'unit', 'price', 'matchPct'],
-  properties: { brand: { type: 'string' }, name: { type: 'string' }, size: { type: 'number' }, unit: { type: 'string' }, price: { type: 'number' }, matchPct: { type: 'number' } },
+  required: ['brand', 'name', 'size', 'price', 'matchPct'],
+  properties: { brand: { type: 'string' }, name: { type: 'string' }, size: { type: 'number' }, price: { type: 'number' }, matchPct: { type: 'number' } },
 };
-
-const schema = {
+const pickSchema = {
   type: 'object',
   additionalProperties: false,
-  required: ['twin', 'herIngredients', 'twinIngredients', 'matchLabel', 'matchPct', 'alternatives'],
+  required: ['twin', 'twinType', 'whyTwin', 'differences', 'caution', 'herIngredients', 'twinIngredients', 'matchLabel', 'matchPct', 'alternatives'],
   properties: {
     twin: {
       type: 'object',
       additionalProperties: false,
-      required: ['found', 'brand', 'name', 'size', 'unit', 'price', 'priceFromSource', 'url'],
+      required: ['found', 'brand', 'name', 'size', 'price', 'priceFromSource', 'url'],
       properties: {
         found: { type: 'boolean' },
         brand: { type: 'string' },
         name: { type: 'string' },
-        size: { type: 'number' },
-        unit: { type: 'string' },
-        price: { type: 'number', description: 'Single-unit US price in USD' },
-        priceFromSource: { type: 'boolean', description: 'true if the price came from a search result' },
+        size: { type: 'number', description: 'Size in the SAME unit as her product (convert if needed)' },
+        price: { type: 'number', description: 'Single-package US price in USD' },
+        priceFromSource: { type: 'boolean' },
         url: { type: 'string' },
       },
     },
-    herIngredients: { type: 'array', items: { type: 'string' }, description: 'Full INCI list in label order, max 15' },
-    twinIngredients: { type: 'array', items: { type: 'string' }, description: 'Full INCI list in label order, max 15' },
+    twinType: { type: 'string', enum: ['Same medicine', 'Same formula', 'Same specs'] },
+    whyTwin: { type: 'array', items: { type: 'string' }, description: '1-3 short reasons they are equivalent, plain language' },
+    differences: { type: 'array', items: { type: 'string' }, description: '0-3 real differences (applicator, scent, labeled use, count)' },
+    caution: { type: 'string', description: 'Safety note when swapping is not simply fine (e.g. different labeled use for a medicine); empty string if none' },
+    herIngredients: { type: 'array', items: { type: 'string' }, description: 'Label order, actives first for medicines, max 15' },
+    twinIngredients: { type: 'array', items: { type: 'string' }, description: 'Label order, actives first for medicines, max 15' },
     matchLabel: { type: 'string', enum: ['Same formula', 'Very similar', 'Different product'] },
-    matchPct: { type: 'number', description: '0-100 formula similarity, weighting the first 5 ingredients most' },
-    alternatives: { type: 'array', items: item, description: 'Up to 2 cheaper store-brand look-alikes' },
+    matchPct: { type: 'number' },
+    alternatives: { type: 'array', items: alt, description: 'Up to 2 cheaper store-brand or generic equivalents, sizes in her unit' },
   },
 };
 
@@ -60,58 +81,68 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const hit = cached('analyze', p.brand, p.name);
   if (hit) return res.status(200).json({ ...hit, cached: true });
 
+  const her = `${p.brand} ${p.name}, ${p.size} ${p.unit}, $${p.price}`;
   try {
-    const neutral = p.name.replace(/\b(women'?s?|woman|for her|for women|ladies|female|venus|pink)\b/gi, ' ').replace(/\s+/g, ' ').trim();
-    const [herRes, twinRes, altRes] = await Promise.all([
-      search(`${p.brand} ${p.name} ${p.size} ${p.unit} ingredients`),
-      search(`${p.brand} men ${neutral} price ingredients`),
-      search(`store brand compare to ${p.brand} ${p.name} price`),
-    ]);
-
-    const f = await openaiJSON<Found>({
-      schemaName: 'twin',
-      schema,
+    const plan = await openaiJSON<Plan>({
+      schemaName: 'plan',
+      schema: planSchema,
       system:
-        'You find the "pink tax": the same-brand men\'s or unisex twin of a product marketed to women. ' +
-        'The twin must be the SAME brand and the SAME product type (body wash to body wash, razor to razor), marketed to men or unisex. ' +
-        'Most big brands have a men\'s line (Degree Women -> Degree Men, Dove -> Dove Men+Care, Gillette Venus -> Gillette, Nivea -> Nivea Men, Schick Intuition -> Schick Hydro). ' +
-        'Pick the closest men\'s/unisex product of the same type and size class from that line; set twin.found=false ONLY if the brand truly sells no men\'s or unisex version of this product type. ' +
-        'Judge the formula separately from whether a twin exists. For antiperspirants the active ingredient and its percentage matter most. ' +
-        'Prefer prices that appear in the search results (single unit, not multi-packs; divide pack prices by the count). ' +
-        'If no price is in the results, give the typical current US online single-unit price and set priceFromSource=false. ' +
-        'Use real ingredient lists as printed on labels; if unsure, give your best known list. ' +
-        'The twin must be explicitly marketed to men (or unisex); never return the women\'s product itself or another women\'s product. ' +
-        'matchLabel: "Same formula" when the first 5 ingredients are the same; "Very similar" when it does the same job with the same core system ' +
-        '(same main surfactants for washes, same active ingredient for antiperspirants, same blade count for razors) even if order, fragrance or minor additives differ; ' +
-        '"Different product" only when the core system differs. matchPct reflects that: Same formula 90-100, Very similar 70-89, Different below 70. ' +
-        'Alternatives: up to 2 cheaper store-brand (e.g. retailer own-brand) look-alikes.',
-      user:
-        `Her product: ${p.brand} ${p.name}, ${p.size} ${p.unit}, $${p.price}.\n\n` +
-        `Search results about her product:\n${asText(herRes)}\n\n` +
-        `Search results for the twin:\n${asText(twinRes)}\n\n` +
-        `Search results for store brands:\n${asText(altRes)}`,
+        'You help find the "pink tax": a product marketed to women that costs more than an equivalent not marketed to women. ' +
+        'Decide what an honest equivalent ("twin") is for this product:\n' +
+        '- medicine (OTC drugs, creams, pain relievers): same active ingredient(s), same strength and similar form; ANY brand or generic not marketed to women (e.g. Gyne-Lotrimin/Canesten clotrimazole 1% -> Lotrimin AF clotrimazole 1%; Midol ibuprofen -> Advil).\n' +
+        '- personal_care (washes, deodorant, lotion, shaving cream): prefer the same brand\'s men\'s or unisex line with the same core formula; otherwise another brand\'s men\'s/unisex equivalent.\n' +
+        '- tool (razors, brushes): same specs (blade count, features), men\'s or unisex.\n' +
+        'Write 3 web searches that would surface that twin and its US price, plus her product\'s ingredients.',
+      user: her,
     });
 
-    const herPerOz = p.price / p.size;
+    const queries = [...plan.queries.slice(0, 3), `${p.brand} ${p.name} ingredients active ingredient`];
+    const results = await Promise.all(queries.map((q) => search(q)));
+    const evidence = queries.map((q, i) => `Search: ${q}\n${asText(results[i].slice(0, 5))}`).join('\n\n---\n\n');
+
+    const f = await openaiJSON<Pick>({
+      schemaName: 'twin',
+      schema: pickSchema,
+      system:
+        `Category: ${plan.category}. Key facts: ${plan.keyFacts}. Twin rule: ${plan.twinRule}\n` +
+        'Pick the single best twin that is NOT marketed to women and follows the twin rule. Never return the same product or another women-marketed product. ' +
+        'Prefer prices that appear in the search results (single package; divide multi-packs). If none, use the typical current US online price and set priceFromSource=false. ' +
+        'twinType: "Same medicine" for drugs with the same active ingredient and strength, "Same formula" for cosmetics, "Same specs" for tools. ' +
+        'matchLabel: "Same formula" when actives/core ingredients and strength are identical; "Very similar" when the core is the same but inactive ingredients, scent or format differ; ' +
+        '"Different product" when the core differs. matchPct: Same 90-100, Very similar 70-89, Different <70. ' +
+        'whyTwin: concrete shared facts (e.g. "Both are clotrimazole 1% cream"). differences: honest differences (applicator, labeled use, treatment length, scent). ' +
+        'caution: for medicines whose labeled use differs (e.g. vaginal vs skin), say to check with a pharmacist before swapping; otherwise empty. ' +
+        'Twin size must be in the SAME unit as her product.',
+      user: `Her product: ${her}\n\n${evidence}`,
+    });
+
+    const herPer = p.price / p.size;
     const t = f.twin;
     const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    const isHerAgain = /\b(women|woman|for her|venus|ladies)\b/i.test(t.name) || norm(t.name) === norm(neutral) || norm(t.name) === norm(p.name);
-    const twin = t.found && !isHerAgain && t.size > 0 && t.price > 0 ? { brand: t.brand, name: t.name, size: t.size, unit: t.unit, price: r2(t.price), perOz: t.price / t.size, url: t.url, priceEstimated: !t.priceFromSource } : null;
-    const premiumPerOz = twin ? herPerOz - twin.perOz : 0;
+    const same = norm(`${t.brand} ${t.name}`) === norm(`${p.brand} ${p.name}`);
+    const twin = t.found && !same && t.size > 0 && t.price > 0
+      ? { brand: t.brand, name: t.name, size: t.size, unit: p.unit, price: r2(t.price), perOz: t.price / t.size, url: t.url, priceEstimated: !t.priceFromSource }
+      : null;
+    const premiumPerOz = twin ? herPer - twin.perOz : 0;
     const premiumPct = twin ? (premiumPerOz / twin.perOz) * 100 : 0;
     const comparable = twin && f.matchLabel !== 'Different product';
     const verdict = !comparable ? 'no_twin' : premiumPerOz > 0 ? 'pink_tax' : 'no_tax';
 
     res.status(200).json({
       verdict,
-      her: { ...p, perOz: herPerOz },
+      category: plan.category,
+      twinType: f.twinType,
+      whyTwin: f.whyTwin.slice(0, 3),
+      differences: f.differences.slice(0, 3),
+      caution: f.caution,
+      her: { ...p, perOz: herPer },
       twin,
       premiumPerOz,
       premiumPct,
       match: { label: f.matchLabel, pct: Math.round(f.matchPct) },
       ingredients: { her: f.herIngredients.slice(0, 15), twin: twin ? f.twinIngredients.slice(0, 15) : [] },
-      alternatives: f.alternatives.filter((a) => a.size > 0 && a.price > 0).map((a) => ({ ...a, perOz: a.price / a.size })),
-      sources: [...herRes, ...twinRes].slice(0, 6).map((x) => x.url),
+      alternatives: f.alternatives.filter((a) => a.size > 0 && a.price > 0).map((a) => ({ ...a, unit: p.unit, perOz: a.price / a.size })),
+      sources: results.flat().slice(0, 8).map((x) => x.url),
     });
   } catch (e) {
     res.status(502).json({ error: String(e) });

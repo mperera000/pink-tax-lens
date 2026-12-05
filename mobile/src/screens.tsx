@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Share, Text, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, art } from './theme';
 import type { Analysis, HistoryEntry, Product, Store } from './types';
-import { Art, Btn, Chip, H, Label, P, Plate, RoundBtn, Sheet, money, perOz, s } from './ui';
+import { Art, Btn, Chip, H, Label, P, Plate, RoundBtn, Sheet, money, perOz, s, unitShort } from './ui';
 
 const savingsPerBottle = (a: Analysis) => (a.twin ? Math.max(0, a.her.price - a.twin.perOz * a.her.size) : 0);
 
@@ -108,11 +108,12 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
   const rows = Array.from({ length: Math.max(a.ingredients.her.length, a.ingredients.twin.length) }, (_, i) => i);
   const sharedCount = a.ingredients.her.filter((x) => a.ingredients.twin.map((t) => t.toLowerCase()).includes(x.toLowerCase())).length;
   const isShared = (x: string, other: string[]) => other.some((o) => o.toLowerCase() === x.toLowerCase());
+  const u = unitShort(a.her.unit);
   const head =
     a.verdict === 'pink_tax'
-      ? { label: "You're paying the pink tax", big: `+$${a.premiumPerOz.toFixed(2)}`, unit: '/oz', line: `The pink one costs ${Math.round(a.premiumPct)}% more per ounce for ${a.match.label === 'Same formula' ? 'the same' : 'nearly the same'} formula.` }
+      ? { label: "You're paying the pink tax", big: `+$${a.premiumPerOz.toFixed(2)}`, unit: `/${u}`, line: `The pink one costs ${Math.round(a.premiumPct)}% more per ${u === 'each' ? 'item' : u} for ${a.match.label === 'Same formula' ? 'the same' : 'nearly the same'} ${a.category === 'medicine' ? 'medicine' : a.category === 'tool' ? 'specs' : 'formula'}.` }
       : a.verdict === 'no_tax'
-        ? { label: 'No pink tax here', big: 'Fair price', unit: '', line: 'The "for her" version costs the same or less per ounce than its twin.' }
+        ? { label: 'No pink tax here', big: 'Fair price', unit: '', line: `The “for her” version costs the same or less per ${u === 'each' ? 'item' : u} than its twin.` }
         : { label: 'No true twin found', big: 'No twin', unit: '', line: `Nothing from ${a.her.brand} matches this formula closely enough to compare.` };
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.pink }}>
@@ -120,13 +121,13 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
         <Plate tilt={-2} style={{ width: '47%' }}>
           <Label>No. 1 · Hers</Label>
           <Text style={{ fontSize: 13, fontWeight: '700', color: C.plum, marginTop: 3 }}>{a.her.brand} {a.her.name}</Text>
-          <Text style={{ fontSize: 12, color: C.plum, marginTop: 3 }}>{a.her.size} {a.her.unit} · {money(a.her.price)} · <Text style={{ fontWeight: '800' }}>{perOz(a.her.perOz)}</Text></Text>
+          <Text style={{ fontSize: 12, color: C.plum, marginTop: 3 }}>{a.her.size} {a.her.unit} · {money(a.her.price)} · <Text style={{ fontWeight: '800' }}>{perOz(a.her.perOz, a.her.unit)}</Text></Text>
         </Plate>
         {a.twin ? (
           <Plate tilt={2} style={{ width: '47%' }}>
             <Label>No. 2 · The twin</Label>
             <Text style={{ fontSize: 13, fontWeight: '700', color: C.plum, marginTop: 3 }}>{a.twin.brand} {a.twin.name}</Text>
-            <Text style={{ fontSize: 12, color: C.plum, marginTop: 3 }}>{a.twin.size} {a.twin.unit} · {money(a.twin.price)}{a.twin.priceEstimated ? ' (est.)' : ''} · <Text style={{ fontWeight: '800' }}>{perOz(a.twin.perOz)}</Text></Text>
+            <Text style={{ fontSize: 12, color: C.plum, marginTop: 3 }}>{a.twin.size} {a.twin.unit} · {money(a.twin.price)}{a.twin.priceEstimated ? ' (est.)' : ''} · <Text style={{ fontWeight: '800' }}>{perOz(a.twin.perOz, a.her.unit)}</Text></Text>
           </Plate>
         ) : null}
       </View>
@@ -138,14 +139,34 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
         </Text>
         <P>{head.line}</P>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          {a.twinType ? <Chip dark>{a.twinType}</Chip> : null}
           <Chip>{a.match.label} · {a.match.pct}%</Chip>
           {a.twin ? <Chip>{sharedCount} of {a.ingredients.her.length} shared</Chip> : null}
         </View>
 
+        {a.caution ? (
+          <View style={[s.card, { backgroundColor: C.plum, gap: 4 }]}>
+            <Label style={{ color: C.pink }}>Before you swap</Label>
+            <Text style={{ fontSize: 14, lineHeight: 20, color: C.cream }}>{a.caution}</Text>
+          </View>
+        ) : null}
+        {a.whyTwin?.length ? (
+          <View style={[s.card, { gap: 6 }]}>
+            <Label>Why they’re twins</Label>
+            {a.whyTwin.map((w, i) => <Text key={i} style={{ fontSize: 14, lineHeight: 20, color: C.plum }}>✦ {w}</Text>)}
+          </View>
+        ) : null}
+        {a.differences?.length ? (
+          <View style={[s.card, { gap: 6 }]}>
+            <Label>What’s different</Label>
+            {a.differences.map((w, i) => <Text key={i} style={{ fontSize: 14, lineHeight: 20, color: C.plum }}>– {w}</Text>)}
+          </View>
+        ) : null}
+
         {a.twin ? (
           <View style={[s.card, { gap: 8 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Label>Ingredients</Label>
+              <Label>{a.category === 'medicine' ? 'Ingredients · actives first' : 'Ingredients'}</Label>
               <Text style={{ fontSize: 11, color: C.plum }}><Text style={{ backgroundColor: C.pink, fontWeight: '700' }}> shared </Text> · ① top 5</Text>
             </View>
             {rows.map((i) => {
@@ -174,7 +195,7 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
                   <Text style={{ fontWeight: '700', fontSize: 14, color: C.plum }}>{x.brand} {x.name}</Text>
                   <Text style={{ fontSize: 12, color: C.plum, marginTop: 2 }}>{x.size} {x.unit} · {x.matchPct}% match</Text>
                 </View>
-                <H size={20}>{perOz(x.perOz)}</H>
+                <H size={20}>{perOz(x.perOz, a.her.unit)}</H>
               </View>
             ))}
           </>
@@ -208,7 +229,7 @@ export function StoresScreen(p: { a: Analysis; stores: Store[] | null; savedSoFa
               style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }, best && { backgroundColor: C.plum }]}>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '700', fontSize: 16, color: best ? C.cream : C.plum }}>{x.store}</Text>
-                <Text style={{ fontSize: 13, color: best ? C.cream : C.plum, marginTop: 2 }}>{money(x.price)} · {perOz(x.perOz)}{best ? ' · cheapest' : ''}</Text>
+                <Text style={{ fontSize: 13, color: best ? C.cream : C.plum, marginTop: 2 }}>{money(x.price)} · {perOz(x.perOz, p.a.her.unit)}{best ? ' · cheapest' : ''}</Text>
               </View>
               <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.pink, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ fontSize: 18, color: C.plum, fontWeight: '800' }}>↗</Text>

@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type
 import { C, F } from './theme';
 
 export const money = (n: number) => `$${n.toFixed(2)}`;
-export const perOz = (n: number) => `$${n.toFixed(2)}/oz`;
+export const unitShort = (u?: string) => (!u || u === 'fl oz' ? 'oz' : u === 'ct' ? 'each' : u);
+export const perOz = (n: number, unit?: string) => `$${n.toFixed(2)}/${unitShort(unit)}`;
 
 export function Art({ source, height }: { source: number | string; height: number }) {
   return <Image source={typeof source === 'string' ? { uri: source } : source} style={{ width: '100%', height }} contentFit="cover" transition={200} />;

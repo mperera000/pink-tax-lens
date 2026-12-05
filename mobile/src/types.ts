@@ -21,6 +21,11 @@ export type Analysis = {
   match: { label: MatchLabel; pct: number };
   ingredients: { her: string[]; twin: string[] };
   alternatives: (Item & { matchPct: number })[];
+  category?: 'medicine' | 'personal_care' | 'tool' | 'other';
+  twinType?: 'Same medicine' | 'Same formula' | 'Same specs';
+  whyTwin?: string[];
+  differences?: string[];
+  caution?: string;
 };
 
 export type Store = { store: string; price: number; perOz: number; url: string };
