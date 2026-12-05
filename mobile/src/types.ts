@@ -28,7 +28,7 @@ export type Analysis = {
   caution?: string;
 };
 
-export type Store = { store: string; price: number; perOz: number; url: string };
+export type Store = { store: string; price: number; perOz: number; url: string; live?: boolean };
 
 export type HistoryEntry = {
   id: string;

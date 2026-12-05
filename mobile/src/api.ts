@@ -49,7 +49,7 @@ export async function analyze(product: Product): Promise<Analysis> {
 
 export async function stores(a: Analysis): Promise<Store[]> {
   try {
-    const r = await post<{ stores: Store[] }>('/api/stores', { twin: a.twin });
+    const r = await post<{ stores: Store[] }>('/api/stores', { twin: a.twin }, 58000);
     return r.stores.length ? r.stores : sampleStores;
   } catch (e) {
     console.warn('stores fallback', e);

@@ -250,7 +250,7 @@ export function StoresScreen(p: { a: Analysis; stores: Store[] | null; savedSoFa
       <Sheet>
         <H size={30}>Where to buy</H>
         <P style={{ fontSize: 13 }}>{p.a.twin?.brand} {p.a.twin?.name} · {p.a.twin?.size} {p.a.twin?.unit} · online</P>
-        {!p.stores ? <ActivityIndicator color={C.plum} style={{ marginVertical: 20 }} /> : p.stores.map((x) => {
+        {!p.stores ? <View style={{ alignItems: 'center', marginVertical: 20, gap: 8 }}><ActivityIndicator color={C.plum} /><Text style={{ fontSize: 12, color: C.plum }}>Opening each store page to check today’s price…</Text></View> : p.stores.map((x) => {
           const best = x.perOz === cheapest;
           return (
             <Pressable key={x.store} onPress={() => Linking.openURL(x.url)} accessibilityRole="link"
@@ -258,6 +258,7 @@ export function StoresScreen(p: { a: Analysis; stores: Store[] | null; savedSoFa
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '700', fontSize: 16, color: best ? C.cream : C.plum }}>{x.store}</Text>
                 <Text style={{ fontSize: 13, color: best ? C.cream : C.plum, marginTop: 2 }}>{money(x.price)} · {perOz(x.perOz, p.a.her.unit)}{best ? ' · cheapest' : ''}</Text>
+                <Text style={{ fontSize: 11, color: best ? C.pink : C.plum, opacity: 0.8, marginTop: 2 }}>{x.live ? '● Live price, checked just now' : 'Price from search'}</Text>
               </View>
               <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.pink, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ fontSize: 18, color: C.plum, fontWeight: '800' }}>↗</Text>
