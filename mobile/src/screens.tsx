@@ -13,7 +13,7 @@ export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) =>
   const insets = useSafeAreaInsets();
   const snap = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, base64: true };
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.3, base64: true };
     const res = perm.granted ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (!res.canceled && res.assets[0]) p.onPhoto(res.assets[0].uri, res.assets[0].base64 ?? null);
   };
