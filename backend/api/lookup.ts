@@ -40,6 +40,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       schema,
       system:
         'Identify one personal-care product from the text and return its brand, name, size and single-unit US price. ' +
+        'If the user typed a brand, KEEP that exact brand and product line; never swap in a different brand from the results (e.g. Midol must stay Midol, not Motrin or Advil). Only use a price shown for that brand. ' +
         (isUrl ? 'The text is the product page itself.' : 'The text is web search results; pick the product that best matches the user\'s words, preferring the most common single-unit size. ') +
         'For count items (razors, pads) size is the count in one pack and price is that pack\'s price. Only use a price that appears in the text; otherwise null. Convert ml to fl oz only if the page shows fl oz. ' +
         'Use the REGULAR everyday shelf price at a major US retailer (Walmart, Target, CVS, Walgreens, Amazon), never a sale, clearance, coupon, subscribe-and-save or multi-buy price. typicalPrice is that regular price too.',
