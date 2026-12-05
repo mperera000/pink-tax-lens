@@ -2,7 +2,7 @@
 
 *A pink tax lens for everything "for her."*
 
-**See what "for her" really costs.** Snap or type any product marketed to women, and Pink Twin finds its honest twin (the same medicine, the same formula or the same specs, not marketed to women), compares the price per ounce, gram or item, and shows you where to buy it for less.
+**See how much you overpay for products marketed to women.** Snap or type any product marketed to women, and Pink Twin finds its honest twin (the same medicine, the same formula or the same specs, not marketed to women), compares the price per ounce, gram or item, and shows you where to buy it for less.
 
 Built for the **Draki Pink Hackathon** (Dec 4, 2026, San Francisco). The whole demo runs natively on an iPhone in Expo Go, and #FFBAFF is the primary color throughout.
 

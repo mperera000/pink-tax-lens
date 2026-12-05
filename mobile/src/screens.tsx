@@ -42,7 +42,7 @@ export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) =>
       <Art source={art.faucet} height={440 + insets.top} />
       <Sheet>
         <H size={36}>{'Hold it up\nto the light.'}</H>
-        <P>Check any “for her” product. We’ll find what it really costs.</P>
+        <P>See how much you overpay for products marketed to women.</P>
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
           <ChoiceTile title="Snap it" sub="Photo of the product and its shelf tag" onPress={snap}
             glyph={<View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 4, borderColor: C.plum, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.plum }} /></View>} />
