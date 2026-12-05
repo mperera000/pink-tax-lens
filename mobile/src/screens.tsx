@@ -59,6 +59,7 @@ export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) =>
 const EXAMPLES = [
   { label: 'Midol vs Advil', query: 'Midol Liquid Gels ibuprofen 200 mg 20 count' },
   { label: 'Venus razors', query: 'Gillette Venus disposable razors 3 count' },
+  { label: 'Canesten cream', query: 'Canesten clotrimazole 2% internal cream' },
 ];
 export function ConfirmScreen(p: { photoUri?: string; reading: boolean; product: Product; setProduct: (x: Product) => void; onBack: () => void; onSubmit: () => void; onLookup: (q: string) => void; onExample: (q: string) => void; busy: boolean }) {
   const insets = useSafeAreaInsets();
