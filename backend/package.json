@@ -1,0 +1,10 @@
+{
+  "name": "pink-tax-lens-backend",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "devDependencies": {
+    "@vercel/node": "^5.0.0",
+    "typescript": "^5.6.0"
+  }
+}

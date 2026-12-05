@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Pink Tax Lens",
+    "slug": "pink-tax-lens",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFBAFF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "owner": "mperera",
+    "backgroundColor": "#FFBAFF",
+    "extra": {
+      "eas": {
+        "projectId": "2aa124f3-a55e-49c3-9cf6-ab25aaba4813"
+      }
+    }
+  }
+}
