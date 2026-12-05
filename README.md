@@ -1,17 +1,83 @@
 # Pink Tax Lens 💗
 
-Snap a "for her" product and see if you're paying the pink tax versus its men's or unisex twin.
-Built for the Draki Pink Hackathon (primary color #FFBAFF).
+**See what "for her" really costs.** Snap or type any product marketed to women, and Pink Tax Lens finds its honest twin (the same medicine, the same formula or the same specs, not marketed to women), compares the price per ounce, gram or item, and shows you where to buy it for less.
 
-- `mobile/`: Expo app (run in Expo Go): `cd mobile && npx expo start`
-- `backend/`: Vercel serverless API. All sponsor API keys live in Vercel environment variables, never in this repo.
+Built for the **Draki Pink Hackathon** (Dec 4, 2026, San Francisco). The whole demo runs natively on an iPhone in Expo Go, and #FFBAFF is the primary color throughout.
 
-## Draki Pink Hackathon rules
+<p align="center"><img src="mobile/assets/paintings/twins.jpg" width="240" alt="Painted pink and blue bottles side by side"></p>
 
-- [x] Consumer mobile app
-- [x] #FFBAFF is the primary color (plum #3B0A3B text for readability)
-- [x] Entire demo runs on a phone as a native app (Expo Go on iPhone)
-- [x] Team of up to two
-- [x] Public GitHub repo
+## What it does
 
-Sponsor tools: OpenAI (vision + match scoring), Context.dev (twin, ingredient and price search), Runware (share card), Boat (live store price checks).
+1. **Snap it or type it.** These are two equal ways in: a photo of the product and its shelf tag, or a product name or link. One-tap examples (Canesten cream, Venus razors, Dove body wash) let anyone try it without the product in hand.
+2. **Confirm.** Brand, product, size and price are filled in for you, and you can tap any field to fix it.
+3. **Results, headline first.** The headline reads "You're paying the pink tax: +$X per oz (Y%)", "No pink tax here" or "No true twin found". Below it:
+   - The twin side by side, each on a gallery-style label (name, size, price, price per unit)
+   - The twin type (**Same medicine / Same formula / Same specs**) and the formula match (Same formula / Very similar / Different product), with a %
+   - **Why they're twins** and **What's different**, plus a **Before you swap** note for medicines with a different labeled use
+   - Ingredient lists side by side, with shared ingredients highlighted and the first five numbered
+   - Cheaper store-brand look-alikes
+4. **Where to buy.** Online stores with price, price per unit and a link, with the cheapest highlighted. **I'll switch** adds the savings to a running total.
+5. **Share card.** Runware paints your product as a gouache still life, framed with the pink tax in the corner.
+6. **History.** Your scans and a **Pink Tax Saved** total, stored on the phone.
+
+## How a twin is found
+
+Twins aren't one-size-fits-all, so the backend reasons in three passes:
+
+| Pass | What happens |
+|---|---|
+| 1. Classify | OpenAI decides what kind of product it is and what a fair twin must share. **Medicine:** same active ingredient and strength, any brand or generic. **Personal care:** the same brand's men's or unisex line with the same core formula. **Tools:** same specs. |
+| 2. Search | Context.dev runs targeted web searches built from those facts. |
+| 3. Pick and explain | OpenAI picks the twin, grades the formula match, and explains the similarities, differences and any safety caution. The server computes price per unit, the premium and the verdict. |
+
+**Verdict rule:** pink tax if the premium per unit is above 0 and the match is Same formula or Very similar; no pink tax if the premium is 0 or below; no true twin if the match is Different product.
+
+## Sponsor tools
+
+| Tool | Used for |
+|---|---|
+| **OpenAI** | Reading product photos and shelf tags (vision), classifying products, picking and explaining twins, pulling prices out of search results |
+| **Context.dev** | Web search for twins, ingredients and store prices, and scraping product pages when you paste a link |
+| **Runware** | Every painting in the app, plus the live painting of your product on the share card |
+| Boat | Planned for live store price checks (marked in `backend/api/stores.ts`) |
+
+## Architecture
+
+```
+iPhone (Expo Go)  ──HTTPS──▶  Vercel serverless backend  ──▶  OpenAI · Context.dev · Runware
+ no keys in the app             keys live only in Vercel env vars
+```
+
+- `mobile/`: Expo SDK 58 app (React Native, TypeScript). Six screens, history in AsyncStorage, and every API call falls back to sample data so the demo never dead-ends.
+- `backend/`: Vercel functions:
+  - `/api/identify`: photo to product (OpenAI vision)
+  - `/api/lookup`: product name or link to product (Context.dev and OpenAI)
+  - `/api/analyze`: twin, match and verdict (OpenAI and Context.dev)
+  - `/api/stores`: online store prices (Context.dev and OpenAI)
+  - `/api/paint`: painted images (Runware)
+  - `/api/hello`: health check
+
+## Run it
+
+```bash
+# app (open with Expo Go on your phone)
+cd mobile && npm install && npx expo start --tunnel
+
+# backend
+cd backend && npm install && vercel deploy --prod
+```
+
+Set these as **Secret** environment variables in Vercel; they are never committed:
+
+```
+OPENAI_API_KEY
+CONTEXT_DEV_API_KEY
+RUNWARE_API_KEY
+BOAT_API_KEY   # optional, not used yet
+```
+
+## Notes
+
+- **Prices.** Prices come from search results when they're available. Otherwise they're marked "typical" or "(est.)" so you can check them.
+- **Medicine.** For medicines, the app compares the same active ingredient and strength. It doesn't tell you to swap: when the labeled use differs, it says to ask a pharmacist.
+- **Art.** The paintings are generated by Runware from a written style description. No artist is named or imitated.
