@@ -133,9 +133,11 @@ export function ConfirmScreen(p: { photoUri?: string; reading: boolean; product:
 export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: () => void }) {
   const insets = useSafeAreaInsets();
   const { a } = p;
-  const rows = Array.from({ length: Math.max(a.ingredients.her.length, a.ingredients.twin.length) }, (_, i) => i);
-  const sharedCount = a.ingredients.her.filter((x) => a.ingredients.twin.map((t) => t.toLowerCase()).includes(x.toLowerCase())).length;
-  const isShared = (x: string, other: string[]) => other.some((o) => o.toLowerCase() === x.toLowerCase());
+  const has = (list: string[], x: string) => list.some((o) => o.trim().toLowerCase() === x.trim().toLowerCase());
+  const both = a.ingredients.her.filter((x) => has(a.ingredients.twin, x));
+  const herOnly = a.ingredients.her.filter((x) => !has(a.ingredients.twin, x));
+  const twinOnly = a.ingredients.twin.filter((x) => !has(a.ingredients.her, x));
+  const sharedCount = both.length;
   const u = unitShort(a.her.unit);
   const head =
     a.verdict === 'pink_tax'
@@ -199,25 +201,29 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
         ) : null}
 
         {a.twin ? (
-          <View style={[s.card, { gap: 8 }]}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <View style={[s.card, { gap: 12 }]}>
+            <View>
               <Label>{a.category === 'medicine' ? 'Ingredients · actives first' : 'Ingredients'}</Label>
-              <Text style={{ fontSize: 12, color: C.plum }}><Text style={{ backgroundColor: C.pink, fontWeight: '700' }}> shared </Text> · ① top 5</Text>
+              <Text style={{ fontSize: 13, color: C.plum, marginTop: 4 }}>{sharedCount} of {a.ingredients.her.length} of hers are also in the twin</Text>
             </View>
-            {rows.map((i) => {
-              const h = a.ingredients.her[i];
-              const t = a.ingredients.twin[i];
-              const n = i < 5 ? '①②③④⑤'[i] + ' ' : '';
-              return (
-                <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
-                  {[{ x: h, other: a.ingredients.twin }, { x: t, other: a.ingredients.her }].map((c, j) => (
-                    <Text key={j} style={{ flex: 1, fontSize: 13, lineHeight: 18, color: C.plum, paddingVertical: 3, paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden', backgroundColor: c.x && isShared(c.x, c.other) ? C.pink : 'transparent' }}>
-                      {c.x ? <Text style={{ fontWeight: '800' }}>{n}</Text> : null}{c.x ?? ''}
-                    </Text>
-                  ))}
-                </View>
-              );
-            })}
+            {[
+              { title: 'In both', note: `${both.length}`, items: both, pill: { backgroundColor: C.pink }, mark: '✓ ' },
+              { title: `Only in hers`, note: `${a.her.brand} · ${herOnly.length}`, items: herOnly, pill: { backgroundColor: C.cream, borderWidth: 1.5, borderColor: C.plum }, mark: '' },
+              { title: `Only in the twin`, note: `${a.twin.brand} · ${twinOnly.length}`, items: twinOnly, pill: { backgroundColor: C.lilac }, mark: '' },
+            ].map((g) => (
+              <View key={g.title} style={{ gap: 6 }}>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: C.plum }}>{g.title} <Text style={{ fontWeight: '500', fontSize: 13 }}>· {g.note}</Text></Text>
+                {g.items.length ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {g.items.map((x, i) => (
+                      <Text key={i} style={[{ fontSize: 13, lineHeight: 17, color: C.plum, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, overflow: 'hidden' }, g.pill]}>{g.mark}{x}</Text>
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={{ fontSize: 13, color: C.plum, opacity: 0.7 }}>None</Text>
+                )}
+              </View>
+            ))}
           </View>
         ) : null}
 
