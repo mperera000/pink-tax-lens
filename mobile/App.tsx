@@ -1,7 +1,7 @@
 import { useFonts, Caprasimo_400Regular } from '@expo-google-fonts/caprasimo';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as api from './src/api';
 import { ConfirmScreen, HistoryScreen, ResultsScreen, ShareScreen, SnapScreen, StoresScreen } from './src/screens';
@@ -50,6 +50,14 @@ export default function App() {
     setScreen('confirm');
   };
 
+  const onLookup = async (q: string) => {
+    setReading(true);
+    const found = await api.lookup(q);
+    setReading(false);
+    if (found) setProduct(found);
+    else Alert.alert('Couldn\u2019t find that', 'Try a fuller name, or paste the product page link.');
+  };
+
   const onSubmit = async () => {
     setBusy(true);
     const a = await api.analyze(product);
@@ -88,7 +96,7 @@ export default function App() {
       <View style={{ flex: 1, backgroundColor: C.pink }}>
         {screen === 'snap' && <SnapScreen onPhoto={onPhoto} onType={onType} onHistory={() => setScreen('history')} />}
         {screen === 'confirm' && (
-          <ConfirmScreen photoUri={photoUri} reading={reading} product={product} setProduct={setProduct} onBack={() => setScreen('snap')} onSubmit={onSubmit} busy={busy} />
+          <ConfirmScreen photoUri={photoUri} reading={reading} product={product} setProduct={setProduct} onBack={() => setScreen('snap')} onSubmit={onSubmit} onLookup={onLookup} busy={busy} />
         )}
         {screen === 'results' && analysis && <ResultsScreen a={analysis} onBack={() => setScreen('snap')} onStores={onStores} />}
         {screen === 'stores' && analysis && (

@@ -4,7 +4,7 @@ export type Product = {
   size: number; // in ounces (fl oz or oz)
   unit: string;
   price: number;
-  priceSource?: 'shelf_tag' | 'typed' | 'estimate';
+  priceSource?: 'shelf_tag' | 'typed' | 'estimate' | 'link' | 'search' | 'none';
   confidence?: number;
 };
 

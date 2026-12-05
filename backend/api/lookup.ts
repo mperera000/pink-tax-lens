@@ -1,0 +1,47 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { asText, scrape, search } from '../lib/context.js';
+import { openaiJSON } from '../lib/openai.js';
+
+export const config = { maxDuration: 60 };
+
+type Out = { brand: string; name: string; size: number; unit: string; price: number | null; priceFromSource: boolean; confidence: number };
+
+const schema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['brand', 'name', 'size', 'unit', 'price', 'priceFromSource', 'confidence'],
+  properties: {
+    brand: { type: 'string' },
+    name: { type: 'string', description: 'Product name without the brand' },
+    size: { type: 'number', description: 'Size of ONE unit; 0 if unknown' },
+    unit: { type: 'string', enum: ['fl oz', 'oz', 'ct', 'ml', 'g'] },
+    price: { type: ['number', 'null'], description: 'Price of ONE unit in USD (divide multi-packs); null if none shown' },
+    priceFromSource: { type: 'boolean' },
+    confidence: { type: 'number' },
+  },
+};
+
+/** POST { query } where query is a product name or a product page URL -> prefilled product. */
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
+  const query = String((req.body ?? {}).query ?? '').trim().slice(0, 500);
+  if (query.length < 3) return res.status(400).json({ error: 'query required' });
+
+  const isUrl = /^https?:\/\/\S+$/i.test(query);
+  try {
+    const source = isUrl ? await scrape(query) : asText(await search(`${query} price size`));
+    if (!source) return res.status(422).json({ error: isUrl ? 'Could not read that page' : 'Nothing found' });
+    const out = await openaiJSON<Out>({
+      schemaName: 'product',
+      schema,
+      system:
+        'Identify one personal-care product from the text and return its brand, name, size and single-unit US price. ' +
+        (isUrl ? 'The text is the product page itself.' : 'The text is web search results; pick the product that best matches the user\'s words, preferring the most common single-unit size. ') +
+        'For count items (razors, pads) size is the count in one pack and price is that pack\'s price. Only use a price that appears in the text; otherwise null. Convert ml to fl oz only if the page shows fl oz.',
+      user: `User typed: ${query}\n\n${source}`,
+    });
+    res.status(200).json({ brand: out.brand, name: out.name, size: out.size, unit: out.unit, price: out.price ?? 0, priceSource: isUrl ? 'link' : 'search', confidence: out.confidence });
+  } catch (e) {
+    res.status(502).json({ error: String(e) });
+  }
+}

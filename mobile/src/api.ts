@@ -29,6 +29,15 @@ export async function identify(base64: string): Promise<Product> {
   }
 }
 
+export async function lookup(query: string): Promise<Product | null> {
+  try {
+    return await post<Product>('/api/lookup', { query });
+  } catch (e) {
+    console.warn('lookup failed', e);
+    return null;
+  }
+}
+
 export async function analyze(product: Product): Promise<Analysis> {
   try {
     return await post<Analysis>('/api/analyze', { product });

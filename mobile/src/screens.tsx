@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, art } from './theme';
@@ -28,7 +29,7 @@ export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) =>
       <Art source={art.faucet} height={560 + insets.top} />
       <Sheet>
         <H size={36}>{'Hold it up\nto the light.'}</H>
-        <P>Snap a "for her" product and its shelf tag. We'll find what it really costs.</P>
+        <P>Snap a “for her” product and its shelf tag. We’ll find what it really costs.</P>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
           <Pressable onPress={p.onType} hitSlop={10} style={{ minWidth: 80, minHeight: 44, justifyContent: 'center' }}>
             <Text style={{ fontWeight: '700', fontSize: 15, color: C.plum, textDecorationLine: 'underline' }}>Type it in</Text>
@@ -45,8 +46,9 @@ export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) =>
 }
 
 /* 2 ─ CONFIRM */
-export function ConfirmScreen(p: { photoUri?: string; reading: boolean; product: Product; setProduct: (x: Product) => void; onBack: () => void; onSubmit: () => void; busy: boolean }) {
+export function ConfirmScreen(p: { photoUri?: string; reading: boolean; product: Product; setProduct: (x: Product) => void; onBack: () => void; onSubmit: () => void; onLookup: (q: string) => void; busy: boolean }) {
   const insets = useSafeAreaInsets();
+  const [query, setQuery] = useState('');
   const { product: pr, setProduct } = p;
   const field = (label: string, value: string, onChange: (v: string) => void, kb: 'default' | 'decimal-pad' = 'default') => (
     <View style={[s.card, { flex: 1, gap: 2 }]}>
@@ -59,13 +61,29 @@ export function ConfirmScreen(p: { photoUri?: string; reading: boolean; product:
     <ScrollView style={{ flex: 1, backgroundColor: C.pink }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
       <View style={[s.top, { top: insets.top + 8 }]}>
         <RoundBtn label="Retake" glyph="‹" onPress={p.onBack} />
-        <Chip>{p.reading ? 'Reading your photo…' : p.photoUri ? `Read from photo · ${Math.round((pr.confidence ?? 0.9) * 100)}% sure` : 'Typed in'}</Chip>
+        <Chip>{p.reading ? p.photoUri ? 'Reading your photo…' : 'Looking it up…' : p.photoUri ? `Read from photo · ${Math.round((pr.confidence ?? 0.9) * 100)}% sure` : pr.brand ? 'Filled in from the web' : 'Type or paste'}</Chip>
       </View>
       {p.photoUri ? <Image source={{ uri: p.photoUri }} style={{ width: '100%', height: 340 + insets.top }} contentFit="cover" /> : <Art source={art.bottle} height={340 + insets.top} />}
       <Sheet>
-        <H size={30}>Did we read it right?</H>
-        <P style={{ fontSize: 13 }}>Tap any line to fix it.</P>
-        {p.reading ? <ActivityIndicator color={C.plum} style={{ marginVertical: 20 }} /> : (
+        {!p.photoUri ? (
+          <>
+            <H size={30}>What are you checking?</H>
+            <View style={[s.card, { gap: 4 }]}>
+              <Label>Product name or link</Label>
+              <TextInput value={query} onChangeText={setQuery} placeholder="e.g. Venus razors, or paste a link" placeholderTextColor="#3B0A3B88"
+                autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={() => query.trim() && p.onLookup(query.trim())}
+                style={{ fontSize: 17, fontWeight: '600', color: C.plum, padding: 0, minHeight: 28 }} />
+            </View>
+            <Btn ghost title={p.reading ? 'Looking it up…' : 'Fill it in for me'} onPress={() => p.onLookup(query.trim())} disabled={p.reading || query.trim().length < 3} />
+          </>
+        ) : null}
+        {p.photoUri || pr.brand ? (
+          <>
+            <H size={p.photoUri ? 30 : 22}>{p.photoUri ? 'Did we read it right?' : 'Here’s what we found'}</H>
+            <P style={{ fontSize: 13 }}>Tap any line to fix it.</P>
+          </>
+        ) : null}
+        {p.reading ? <ActivityIndicator color={C.plum} style={{ marginVertical: 20 }} /> : !p.photoUri && !pr.brand ? null : (
           <>
             {field('Brand', pr.brand, (v) => setProduct({ ...pr, brand: v }))}
             {field('Product', pr.name, (v) => setProduct({ ...pr, name: v }))}
@@ -235,7 +253,7 @@ export function ShareScreen(p: { a: Analysis; painting: string | null; painting_
           </View>
         </View>
         <Plate style={{ width: 250, alignItems: 'center' }}>
-          <H size={16}>"The Pink Tax"</H>
+          <H size={16}>“The Pink Tax”</H>
           <Text style={{ fontSize: 12, color: C.plum, textAlign: 'center', marginTop: 2 }}>{p.a.her.name} vs. its twin, gouache, 2026.{'\n'}I kept {money(saved)} a bottle.</Text>
         </Plate>
       </View>
