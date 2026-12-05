@@ -8,6 +8,12 @@ Built for the **Draki Pink Hackathon** (Dec 4, 2026, San Francisco). The whole d
 
 <p align="center"><img src="mobile/assets/paintings/twins.jpg" width="240" alt="Painted pink and blue bottles side by side"></p>
 
+## Try it
+
+Install the free **Expo Go** app, then scan this with your phone's camera (or open [this link](exp://u.expo.dev/2aa124f3-a55e-49c3-9cf6-ab25aaba4813?runtime-version=exposdk%3A58.0.0&channel-name=demo) on your phone). The app is published with EAS Update, so it opens without a laptop running.
+
+<p align="center"><img src="pink-twin-qr.png" width="260" alt="QR code that opens Pink Twin in Expo Go"></p>
+
 ## What it does
 
 1. **Snap it or type it.** These are two equal ways in: a photo of the product and its shelf tag, or a product name or link. One-tap examples (Canesten cream, Venus razors, Dove body wash) let anyone try it without the product in hand.

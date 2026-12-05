@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Pink Twin",
-    "slug": "pink-tax-lens",
+    "slug": "pink-tax-lense",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -21,7 +21,7 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "owner": "mperera",
+    "owner": "mpereras-team",
     "backgroundColor": "#FFBAFF",
     "extra": {
       "eas": {
@@ -31,6 +31,12 @@
     "plugins": [
       "expo-font",
       "expo-image"
-    ]
+    ],
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/2aa124f3-a55e-49c3-9cf6-ab25aaba4813"
+    }
   }
 }
