@@ -10,7 +10,9 @@ Built for the **Draki Pink Hackathon** (Dec 4, 2026, San Francisco). The whole d
 
 ## Try it
 
-Install the free **Expo Go** app, then scan this with your phone's camera (or open [this link](exp://u.expo.dev/2aa124f3-a55e-49c3-9cf6-ab25aaba4813?runtime-version=exposdk%3A58.0.0&channel-name=demo) on your phone). The app is published with EAS Update, so it opens without a laptop running.
+**On any phone or laptop, no install:** open **[pink-tax-lens.vercel.app](https://pink-tax-lens.vercel.app)**. It's a progressive web app: on iPhone tap Share, then **Add to Home Screen**; on Android or Chrome tap **Install app**. It then opens full screen like a native app.
+
+**In Expo Go:** install the free **Expo Go** app, then scan this with your phone's camera (or open [this link](exp://u.expo.dev/2aa124f3-a55e-49c3-9cf6-ab25aaba4813?runtime-version=exposdk%3A58.0.0&channel-name=demo) on your phone). The app is published with EAS Update, so it opens without a laptop running.
 
 <p align="center"><img src="pink-twin-qr.png" width="260" alt="QR code that opens Pink Twin in Expo Go"></p>
 
@@ -61,7 +63,7 @@ iPhone (Expo Go)  ──HTTPS──▶  Vercel serverless backend  ──▶  Op
  no keys in the app             keys live only in Vercel env vars
 ```
 
-- `mobile/`: Expo SDK 58 app (React Native, TypeScript). Six screens, history in AsyncStorage, and every API call falls back to sample data so the demo never dead-ends.
+- `mobile/`: Expo SDK 58 app (React Native, TypeScript). The same code builds the PWA: `mobile/scripts/build-web.sh` exports it to `backend/public`, so Vercel serves the app and the API from one domain. Six screens, history in AsyncStorage, and every API call falls back to sample data so the demo never dead-ends.
 - `backend/`: Vercel functions:
   - `/api/identify`: photo to product (OpenAI vision)
   - `/api/lookup`: product name or link to product (Context.dev and OpenAI)

@@ -19,7 +19,11 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Pink Twin",
+      "shortName": "Pink Twin",
+      "output": "single",
+      "bundler": "metro"
     },
     "owner": "mpereras-team",
     "backgroundColor": "#FFBAFF",

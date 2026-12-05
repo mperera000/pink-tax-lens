@@ -1,8 +1,9 @@
 import type React from 'react';
 import * as ImagePicker from 'expo-image-picker';
+import { isWeb, notify, shrinkForUpload, webShare } from './web';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, art } from './theme';
 import type { Analysis, HistoryEntry, Product, Store } from './types';
@@ -26,8 +27,14 @@ function ChoiceTile(p: { title: string; sub: string; glyph: React.ReactNode; onP
 export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) => void; onType: () => void; onHistory: () => void }) {
   const insets = useSafeAreaInsets();
   const snap = async () => {
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.3, base64: !isWeb };
+    if (isWeb) {
+      // On a phone browser the file picker offers Take Photo or the photo library; on a laptop, a file.
+      const res = await ImagePicker.launchImageLibraryAsync(opts);
+      if (!res.canceled && res.assets[0]) p.onPhoto(res.assets[0].uri, await shrinkForUpload(res.assets[0].uri));
+      return;
+    }
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.3, base64: true };
     const res = perm.granted ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (!res.canceled && res.assets[0]) p.onPhoto(res.assets[0].uri, res.assets[0].base64 ?? null);
   };
@@ -296,13 +303,12 @@ export function ShareScreen(p: { a: Analysis; painting: string | null; painting_
   const pct = Math.round(p.a.premiumPct);
   const saved = savingsPerBottle(p.a);
   const share = async () => {
+    const message = `I was paying a ${pct}% pink tax on ${p.a.her.brand} ${p.a.her.name}. Switching keeps ${money(saved)} a bottle. Found with Pink Twin 💗`;
     try {
-      await Share.share({
-        message: `I was paying a ${pct}% pink tax on ${p.a.her.brand} ${p.a.her.name}. Switching keeps ${money(saved)} a bottle. Found with Pink Twin 💗`,
-        url: p.painting ?? undefined,
-      });
+      if (isWeb) await webShare(message, p.painting ?? undefined);
+      else await Share.share({ message, url: p.painting ?? undefined });
     } catch (e) {
-      Alert.alert('Could not share', String(e));
+      if ((e as Error)?.name !== 'AbortError') notify('Could not share', String(e));
     }
   };
   return (

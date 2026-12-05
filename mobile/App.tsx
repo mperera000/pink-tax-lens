@@ -1,19 +1,21 @@
-import { useFonts, Caprasimo_400Regular } from '@expo-google-fonts/caprasimo';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as api from './src/api';
 import { ConfirmScreen, HistoryScreen, ResultsScreen, ShareScreen, SnapScreen, StoresScreen } from './src/screens';
 import { loadHistory, saveHistory, totalSaved } from './src/storage';
 import { C } from './src/theme';
+import { isWeb, notify } from './src/web';
 import type { Analysis, HistoryEntry, Product, Store } from './src/types';
 
 type Screen = 'snap' | 'confirm' | 'results' | 'stores' | 'share' | 'history';
 const empty: Product = { brand: '', name: '', size: 0, unit: 'fl oz', price: 0, priceSource: 'typed' };
 
 export default function App() {
-  const [fontsLoaded] = useFonts({ Caprasimo_400Regular });
+  // The font ships in assets/ (not node_modules) so the web build can serve it from Vercel.
+  const [fontsLoaded, fontError] = useFonts({ Caprasimo_400Regular: require('./assets/fonts/Caprasimo_400Regular.ttf') });
   const [screen, setScreen] = useState<Screen>('snap');
   const [photoUri, setPhotoUri] = useState<string | undefined>();
   const [reading, setReading] = useState(false);
@@ -55,14 +57,14 @@ export default function App() {
     const found = await api.lookup(q);
     setReading(false);
     if (found) setProduct(found);
-    else Alert.alert('Couldn\u2019t find that', 'Try a fuller name, or paste the product page link.');
+    else notify('Couldn\u2019t find that', 'Try a fuller name, or paste the product page link.');
   };
 
   const onExample = async (q: string) => {
     setReading(true);
     const found = await api.lookup(q);
     setReading(false);
-    if (!found) return Alert.alert('Couldn\u2019t look that up', 'Check your connection and try again.');
+    if (!found) return notify('Couldn\u2019t look that up', 'Check your connection and try again.');
     setProduct(found);
     if (found.price > 0 && found.size > 0) onSubmit(found);
   };
@@ -98,11 +100,13 @@ export default function App() {
     setPaintingLoading(false);
   };
 
-  if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: C.pink }} />;
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: C.pink }} />;
 
   return (
     <SafeAreaProvider>
-      <View style={{ flex: 1, backgroundColor: C.pink }}>
+      {/* On a laptop the web build shows the app at phone width, centered. */}
+      <View style={isWeb ? { flex: 1, backgroundColor: C.plum, alignItems: 'center' } : { flex: 1 }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: isWeb ? 480 : undefined, backgroundColor: C.pink, overflow: 'hidden' }}>
         {screen === 'snap' && <SnapScreen onPhoto={onPhoto} onType={onType} onHistory={() => setScreen('history')} />}
         {screen === 'confirm' && (
           <ConfirmScreen photoUri={photoUri} reading={reading} product={product} setProduct={setProduct} onBack={() => setScreen('snap')} onSubmit={() => onSubmit()} onLookup={onLookup} onExample={onExample} busy={busy} />
@@ -116,6 +120,7 @@ export default function App() {
         )}
         {screen === 'history' && <HistoryScreen history={history} total={totalSaved(history)} onScan={() => setScreen('snap')} />}
         <StatusBar style="dark" />
+      </View>
       </View>
     </SafeAreaProvider>
   );
