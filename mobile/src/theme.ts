@@ -16,4 +16,6 @@ export const art = {
   coins: require('../assets/paintings/coins.jpg'),
   jar: require('../assets/paintings/jar.jpg'),
   bottle: require('../assets/paintings/bottle.jpg'),
+  basket: require('../assets/paintings/basket.jpg'),
+  gallery: require('../assets/paintings/gallery.jpg'),
 };

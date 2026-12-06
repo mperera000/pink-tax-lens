@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { C, F } from './theme';
 
 export const money = (n: number) => `$${n.toFixed(2)}`;
@@ -9,6 +9,27 @@ export const perOz = (n: number, unit?: string) => `$${n.toFixed(2)}/${unitShort
 
 export function Art({ source, height }: { source: number | string; height: number }) {
   return <Image source={typeof source === 'string' ? { uri: source } : source} style={{ width: '100%', height }} contentFit="cover" transition={200} />;
+}
+
+/**
+ * The painting stays still and the pink sheet slides up over it as you scroll.
+ * `behind` sits on the painting and gets covered by the sheet (plates, labels: nothing tappable).
+ * `front` floats above everything (back and history buttons), so it is always tappable.
+ */
+export function PaintedScroll(p: { source: number | string; artH: number; behind?: ReactNode; front?: ReactNode; sheetStyle?: StyleProp<ViewStyle>; children: ReactNode }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: C.pink }}>
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+        <Art source={p.source} height={p.artH} />
+      </View>
+      {p.behind}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <View style={{ height: p.artH }} />
+        <Sheet style={p.sheetStyle}>{p.children}</Sheet>
+      </ScrollView>
+      {p.front}
+    </View>
+  );
 }
 
 /** The pink painted panel that overlaps the artwork. */

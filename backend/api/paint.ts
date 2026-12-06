@@ -15,6 +15,8 @@ const SCENES: Record<string, string> = {
   twins: 'two nearly identical plastic body wash bottles side by side on a pink sink ledge, one pink bottle and one pale blue bottle',
   coins: 'a pink ceramic soap dish holding a small stack of shiny coins, water droplets around it',
   jar: 'a glass jar on a pink tiled shelf, half full of shiny coins, light glinting through the glass',
+  basket: 'a pink wire shopping basket on a glossy store shelf holding a pale blue bottle and a pink bottle, small blank paper price tags hanging from the shelf edge',
+  gallery: 'a pink tiled wall hung with small ornate gold picture frames each holding a tiny painting of a bottle, a glass jar of shiny coins on a ledge below',
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

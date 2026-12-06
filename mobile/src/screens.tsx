@@ -7,7 +7,7 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, Share, Text, TextInp
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, art } from './theme';
 import type { Analysis, HistoryEntry, Product, Store } from './types';
-import { Art, Btn, Chip, H, Label, P, Plate, RoundBtn, Sheet, money, perOz, s, unitShort } from './ui';
+import { Art, Btn, Chip, H, Label, P, PaintedScroll, Plate, RoundBtn, Sheet, money, perOz, s, unitShort } from './ui';
 
 const savingsPerBottle = (a: Analysis) => (a.twin ? Math.max(0, a.her.price - a.twin.perOz * a.her.size) : 0);
 
@@ -39,15 +39,15 @@ export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) =>
     if (!res.canceled && res.assets[0]) p.onPhoto(res.assets[0].uri, res.assets[0].base64 ?? null);
   };
   return (
-    <View style={{ flex: 1, backgroundColor: C.pink }}>
-      <View style={[s.top, { top: insets.top + 8 }]}>
-        <View style={{ backgroundColor: C.pink, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999 }}>
-          <H size={22}>Pink Twin</H>
+    <PaintedScroll source={art.faucet} artH={440 + insets.top}
+      front={
+        <View style={[s.top, { top: insets.top + 8 }]}>
+          <View style={{ backgroundColor: C.pink, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999 }}>
+            <H size={22}>Pink Twin</H>
+          </View>
+          <RoundBtn label="History" glyph="◷" onPress={p.onHistory} />
         </View>
-        <RoundBtn label="History" glyph="◷" onPress={p.onHistory} />
-      </View>
-      <Art source={art.faucet} height={440 + insets.top} />
-      <Sheet>
+      }>
         <H size={36}>{'Hold it up\nto the light.'}</H>
         <P>See how much you overpay for products marketed to women.</P>
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
@@ -56,8 +56,7 @@ export function SnapScreen(p: { onPhoto: (uri: string, base64: string | null) =>
           <ChoiceTile title="Type it" sub="A product name or a link to its page" onPress={p.onType}
             glyph={<Text style={{ fontFamily: F.display, fontSize: 30, lineHeight: 34, color: C.plum }}>Aa</Text>} />
         </View>
-      </Sheet>
-    </View>
+    </PaintedScroll>
   );
 }
 
@@ -154,10 +153,8 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
         : { label: 'No true twin found', big: 'No twin', unit: '', line: `Nothing from ${a.her.brand} matches this formula closely enough to compare.` };
   const artH = 520 + insets.top;
   return (
-    <View style={{ flex: 1, backgroundColor: C.pink }}>
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-        <Art source={a.verdict === 'no_twin' ? art.bottle : art.twins} height={artH} />
-      </View>
+    <PaintedScroll source={a.verdict === 'no_twin' ? art.bottle : art.twins} artH={artH} sheetStyle={{ gap: 12 }}
+      behind={
       <View style={[s.top, { top: insets.top + 8, alignItems: 'flex-start', zIndex: 0 }]}>
         <Plate tilt={-2} style={{ width: '48.5%', paddingVertical: 12, paddingHorizontal: 12 }}>
           <Label>No. 1 · Hers</Label>
@@ -174,9 +171,7 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
           </Plate>
         ) : null}
       </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-      <View style={{ height: artH }} />
-      <Sheet style={{ gap: 12 }}>
+      }>
         <Label>{head.label}</Label>
         <Text style={{ fontFamily: F.display, fontSize: 58, lineHeight: 60, color: C.plum }}>
           {head.big}<Text style={{ fontFamily: undefined, fontSize: 18, fontWeight: '800' }}>{head.unit}</Text>
@@ -253,9 +248,7 @@ export function ResultsScreen(p: { a: Analysis; onBack: () => void; onStores: ()
           {a.twin ? <Btn title="Where to buy the twin" onPress={p.onStores} /> : null}
           <Btn ghost title="Scan another" onPress={p.onBack} />
         </View>
-      </Sheet>
-      </ScrollView>
-    </View>
+    </PaintedScroll>
   );
 }
 
@@ -265,10 +258,8 @@ export function StoresScreen(p: { a: Analysis; stores: Store[] | null; savedSoFa
   const cheapest = p.stores?.length ? Math.min(...p.stores.map((x) => x.perOz)) : null;
   const saved = savingsPerBottle(p.a);
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.pink }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={[s.top, { top: insets.top + 8 }]}><RoundBtn label="Back to results" glyph="‹" onPress={p.onBack} /></View>
-      <Art source={art.coins} height={250 + insets.top} />
-      <Sheet>
+    <PaintedScroll source={art.basket} artH={340 + insets.top}
+      front={<View style={[s.top, { top: insets.top + 8 }]}><RoundBtn label="Back to results" glyph="‹" onPress={p.onBack} /></View>}>
         <H size={30}>Where to buy</H>
         <P style={{ fontSize: 13 }}>{p.a.twin?.brand} {p.a.twin?.name} · {p.a.twin?.size} {p.a.twin?.unit} · online</P>
         {!p.stores ? <View style={{ alignItems: 'center', marginVertical: 20, gap: 8 }}><ActivityIndicator color={C.plum} /><Text style={{ fontSize: 12, color: C.plum }}>Opening each store page to check today’s price…</Text></View> : p.stores.map((x) => {
@@ -292,8 +283,7 @@ export function StoresScreen(p: { a: Analysis; stores: Store[] | null; savedSoFa
           <Btn title="I'll switch" onPress={() => p.onSwitch(saved)} />
           <Text style={{ textAlign: 'center', fontSize: 12, color: C.plum }}>Pink Tax Saved so far: <Text style={{ fontWeight: '800' }}>{money(p.savedSoFar)}</Text></Text>
         </View>
-      </Sheet>
-    </ScrollView>
+    </PaintedScroll>
   );
 }
 
@@ -342,17 +332,17 @@ export function HistoryScreen(p: { history: HistoryEntry[]; total: number; onSca
   const chip = (h: HistoryEntry) =>
     h.verdict === 'pink_tax' ? { t: `+${Math.round(h.premiumPct)}%${h.saved ? ' · switched' : ''}`, dark: true } : h.verdict === 'no_tax' ? { t: 'No pink tax', dark: false } : { t: 'No true twin', dark: false };
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.pink }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={[s.top, { top: insets.top + 8 }]}><RoundBtn label="Scan" glyph="‹" onPress={p.onScan} /></View>
-      <View>
-        <Art source={art.jar} height={300 + insets.top} />
-        <Plate tilt={-2} style={{ position: 'absolute', left: 20, bottom: 74 }}>
-          <Label>Pink Tax Saved</Label>
-          <H size={40}>{money(p.total)}</H>
-          <Text style={{ fontSize: 12, color: C.plum }}>from {switches} {switches === 1 ? 'switch' : 'switches'}</Text>
-        </Plate>
-      </View>
-      <Sheet style={{ gap: 8 }}>
+    <PaintedScroll source={art.gallery} artH={380 + insets.top} sheetStyle={{ gap: 8 }}
+      behind={
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 380 + insets.top }}>
+          <Plate tilt={-2} style={{ position: 'absolute', left: 20, bottom: 74 }}>
+            <Label>Pink Tax Saved</Label>
+            <H size={40}>{money(p.total)}</H>
+            <Text style={{ fontSize: 12, color: C.plum }}>from {switches} {switches === 1 ? 'switch' : 'switches'}</Text>
+          </Plate>
+        </View>
+      }
+      front={<View style={[s.top, { top: insets.top + 8 }]}><RoundBtn label="Scan" glyph="‹" onPress={p.onScan} /></View>}>
         <H size={30}>Your gallery</H>
         {p.history.length === 0 ? <P>No scans yet. Your first one will hang here.</P> : null}
         {p.history.map((h) => {
@@ -368,7 +358,6 @@ export function HistoryScreen(p: { history: HistoryEntry[]; total: number; onSca
           );
         })}
         <View style={{ marginTop: 'auto', paddingTop: 8 }}><Btn title="Scan a product" onPress={p.onScan} /></View>
-      </Sheet>
-    </ScrollView>
+    </PaintedScroll>
   );
 }
